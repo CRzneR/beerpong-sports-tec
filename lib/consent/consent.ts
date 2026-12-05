@@ -2,32 +2,6 @@
 |--------------------------------------------------------------------------
 | EINWILLIGUNG (COOKIES / LOKALER SPEICHER)
 |--------------------------------------------------------------------------
-|
-| Datei: lib/consent/consent.ts
-|
-| Hier liegt die komplette Logik, ohne Oberfläche:
-|
-|   * welche Kategorien es gibt und welche davon aktuell WIRKLICH genutzt werden,
-|   * wo die Auswahl gespeichert wird (eigenes Cookie "bst_consent"),
-|   * ein Hook zum Lesen (useConsent) und eine Funktion zum Öffnen der Einstellungen.
-|
-| Rechtlicher Rahmen (Deutschland):
-|   * § 25 Abs. 1 TDDDG: Einwilligung nötig, sobald nicht notwendige Cookies /
-|     Speicherzugriffe (Statistik, Marketing, eingebettete Fremd-Inhalte) im
-|     Spiel sind. Rechtsgrundlage der Datenverarbeitung dahinter: Art. 6 Abs. 1
-|     lit. a DSGVO.
-|   * § 25 Abs. 2 Nr. 2 TDDDG: technisch notwendige Speicherung (Login, deine
-|     Einstellungen, die Einwilligung selbst) braucht KEINE Einwilligung.
-|
-| WICHTIG - neuen Dienst einbauen (z. B. Analytics, YouTube, Karten):
-|   1. Die Kategorie in ACTIVE_OPTIONAL_CATEGORIES eintragen.
-|   2. CONSENT_VERSION um 1 erhöhen. Damit fragt das Banner alle Besucher
-|      erneut. Eine Einwilligung gilt nur für das, was beim Klick angezeigt
-|      wurde - Zustimmung "auf Vorrat" ist nicht wirksam.
-|   3. Den Dienst nur laden, wenn useConsent().has("statistics") (o. ä.) wahr
-|      ist, am einfachsten mit <ConsentGate category="statistics">.
-|   4. Datenschutzerklärung und die Tabelle in consentContent.ts ergänzen.
-|
 */
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
@@ -45,20 +19,12 @@ export const OPTIONAL_CATEGORIES: readonly OptionalCategoryId[] = [
   "marketing",
 ];
 
-/**
- * Optionale Kategorien, die die Seite AKTUELL tatsächlich einsetzt.
- *
- * Leer = Die Seite nutzt nur technisch Notwendiges. Das Banner ist dann ein
- * reiner Hinweis ("Verstanden"), es gibt nichts abzulehnen.
- */
 export const ACTIVE_OPTIONAL_CATEGORIES: readonly OptionalCategoryId[] = [];
 
-/** Erhöhen, sobald sich Dienste oder Zwecke ändern -> Banner erscheint erneut. */
 export const CONSENT_VERSION = 1;
 
 export const CONSENT_COOKIE = "bst_consent";
 
-/** Gültigkeit der Auswahl. Danach wird neu gefragt (empfohlen: höchstens 6-12 Monate). */
 export const CONSENT_MAX_AGE_DAYS = 180;
 
 const CONSENT_CHANGED_EVENT = "bst:consent-changed";
@@ -71,9 +37,7 @@ const CONSENT_OPEN_EVENT = "bst:open-consent";
 export type ConsentChoices = Record<OptionalCategoryId, boolean>;
 
 export type ConsentRecord = {
-  /** Version der Einwilligungstexte, zu der die Auswahl getroffen wurde. */
   version: number;
-  /** Zeitpunkt der Auswahl (ISO) - dient als Nachweis (Art. 7 Abs. 1 DSGVO). */
   timestamp: string;
   choices: ConsentChoices;
 };
@@ -99,7 +63,6 @@ function readRawCookie(): string {
   return entry ? entry.slice(prefix.length) : "";
 }
 
-/** Rohwert -> geprüfter Datensatz. Ungültig, abgelaufen oder alte Version = null (neu fragen). */
 export function parseConsent(raw: string, now: number = Date.now()): ConsentRecord | null {
   if (!raw) {
     return null;
@@ -126,7 +89,7 @@ export function parseConsent(raw: string, now: number = Date.now()): ConsentReco
 
     const source = (record.choices ?? {}) as Partial<ConsentChoices>;
 
-    /* Nur Kategorien akzeptieren, die es gibt UND aktuell genutzt werden. */
+    /* Nur Kategorien akzeptieren, die es gibt und aktuell genutzt werden. */
     const choices: ConsentChoices = { ...NO_CONSENT };
 
     for (const id of ACTIVE_OPTIONAL_CATEGORIES) {
@@ -143,8 +106,7 @@ function writeCookie(record: ConsentRecord) {
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   const value = encodeURIComponent(JSON.stringify(record));
 
-  document.cookie =
-    `${CONSENT_COOKIE}=${value}; Max-Age=${CONSENT_MAX_AGE_DAYS * 86_400}; Path=/; SameSite=Lax${secure}`;
+  document.cookie = `${CONSENT_COOKIE}=${value}; Max-Age=${CONSENT_MAX_AGE_DAYS * 86_400}; Path=/; SameSite=Lax${secure}`;
 }
 
 /* -------------------------------------------------------
@@ -270,7 +232,8 @@ export function useConsent(): ConsentState {
   const record = useMemo(() => (ready ? parseConsent(raw) : null), [raw, ready]);
 
   const has = useCallback(
-    (category: CategoryId) => (category === "essential" ? true : record?.choices[category] === true),
+    (category: CategoryId) =>
+      category === "essential" ? true : record?.choices[category] === true,
     [record],
   );
 

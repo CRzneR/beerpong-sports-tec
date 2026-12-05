@@ -1,20 +1,6 @@
 import { getPathname } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 
-/*
- * Wandelt eine interne (deutsche) App-Adresse in die Adresse der gewünschten
- * Sprache um:
- *
- *   localizePath("/spieler", "en")              -> "/en/pong-stats"
- *   localizePath("/turniere/abc123", "en")      -> "/en/pong-league/abc123"
- *   localizePath("/spieler/match/xyz", "de")    -> "/spieler/match/xyz"
- *
- * Gebraucht für Adressen, die NICHT über <Link> laufen: Login-Rückkehr
- * (auth/callback?next=...), QR-Codes und Stripe-Rückkehr. Unbekannte Pfade
- * kommen unverändert zurück (Sicherheitsnetz, nichts geht kaputt).
- * Query-Strings (?a=b) bleiben erhalten.
- */
-
 type Href = Parameters<typeof getPathname>[0]["href"];
 
 const STATIC_PATHS = new Set([

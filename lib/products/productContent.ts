@@ -2,24 +2,6 @@
 |--------------------------------------------------------------------------
 | INHALTE DER PRODUKTSEITEN (Pong Stats und Pong League)
 |--------------------------------------------------------------------------
-|
-| Datei: lib/products/productContent.ts
-|
-| Alle Texte, Bilder und Alt-Texte der beiden Produktseiten stehen hier
-| (nicht in messages/de.json / en.json) - so bleiben deine übrigen
-| Übersetzungen unberührt und du pflegst die Seiten an einer Stelle.
-|
-| BILDER
-|   Liegen unter public/images/products/. Ein Bild tauschst du aus, indem du
-|   die Datei gleichen Namens ersetzt (gleiches Seitenverhältnis, siehe
-|   width/height unten) - oder hier den Dateinamen änderst.
-|     "stats-live"          -> /images/products/stats-live.webp
-|     localized: true       -> /images/products/league-groups-de.webp bzw. -en.webp
-|   Die Screenshots zeigen Beispieldaten mit frei erfundenen Namen.
-|
-| NEUE FUNKTION?
-|   Eintrag in "groups -> features" ergänzen, Bild in IMAGE_SIZES eintragen.
-|
 */
 
 export type ProductSlug = "stats" | "league";
@@ -27,7 +9,6 @@ export type ProductLocale = "de" | "en";
 
 type Localized<T> = { de: T; en: T };
 
-/* Breite x Höhe der Bilddateien (für Next/Image, verhindert Layout-Sprünge). */
 const IMAGE_SIZES: Record<string, [number, number]> = {
   "stats-live": [1600, 1125],
   "stats-hit": [1600, 1125],
@@ -75,10 +56,8 @@ export type ProductGroup = {
 export type ProductContent = {
   slug: ProductSlug;
   name: string;
-  /* <title> und Meta-Description */
   metaTitle: string;
   metaDescription: string;
-  /* Kurzbeschreibung für schema.org */
   schemaDescription: string;
   hero: {
     eyebrow: string;
@@ -95,7 +74,6 @@ export type ProductContent = {
     pro: { title: string; text: string; items: string[] };
   };
   faq: { question: string; answer: string }[];
-  /* Hinweis unter den Bildern */
   imageNote: string;
 };
 
@@ -573,8 +551,7 @@ function statsEn(): ProductContent {
       {
         id: "erfassen",
         title: "Play and record",
-        intro:
-          "Pong Stats is built for the table: big buttons, few taps, nothing gets lost.",
+        intro: "Pong Stats is built for the table: big buttons, few taps, nothing gets lost.",
         features: [
           {
             id: "live-match",
@@ -585,7 +562,7 @@ function statsEn(): ProductContent {
               "Hit types: single hit, bounce (counts two cups) and trick shot",
               "Penalty cups and knocked-over cups as a special",
               "Live score, match statistics and the latest actions at a glance",
-              "Mistapped? \"Undo\" takes back the last action",
+              'Mistapped? "Undo" takes back the last action',
             ],
             plan: "free",
             image: img(
@@ -866,7 +843,8 @@ function statsEn(): ProductContent {
           "Yes. In the account settings you can reset your statistics or delete your account together with its data. Details are in the privacy policy.",
       },
     ],
-    imageNote: "Example data: all names and figures are made up. Screenshots show the German interface.",
+    imageNote:
+      "Example data: all names and figures are made up. Screenshots show the German interface.",
   };
 }
 
@@ -880,7 +858,8 @@ function leagueDe(): ProductContent {
   return {
     slug: "league",
     name: "Pong League",
-    metaTitle: "Pong League: Beer-Pong-Turnier organisieren mit Gruppen, Tabellen & K.-o.-Baum | BeerPongSportsTec",
+    metaTitle:
+      "Pong League: Beer-Pong-Turnier organisieren mit Gruppen, Tabellen & K.-o.-Baum | BeerPongSportsTec",
     metaDescription:
       "Organisiere dein Beer-Pong-Turnier online: Gruppenphase mit Live-Tabellen, Spielplan, K.-o.-Turnierbaum und Einladungslink mit QR-Code. Im Browser, kostenlos starten.",
     schemaDescription:
@@ -1098,8 +1077,7 @@ function leagueDe(): ProductContent {
       },
       {
         question: "Muss ich etwas installieren?",
-        answer:
-          "Nein. Die Pong League läuft im Browser, am Handy genauso wie am Rechner.",
+        answer: "Nein. Die Pong League läuft im Browser, am Handy genauso wie am Rechner.",
       },
     ],
     imageNote: "Beispieldaten: alle Namen und Ergebnisse sind frei erfunden.",
@@ -1112,7 +1090,8 @@ function leagueEn(): ProductContent {
   return {
     slug: "league",
     name: "Pong League",
-    metaTitle: "Pong League: Run Beer Pong Tournaments with Groups, Tables & Knockout Bracket | BeerPongSportsTec",
+    metaTitle:
+      "Pong League: Run Beer Pong Tournaments with Groups, Tables & Knockout Bracket | BeerPongSportsTec",
     metaDescription:
       "Organise your beer pong tournament online: group stage with live tables, schedule, knockout bracket and an invite link with QR code. Runs in your browser, free to start.",
     schemaDescription:
@@ -1149,7 +1128,7 @@ function leagueEn(): ProductContent {
             bullets: [
               "2 to 64 teams, as many groups as you like",
               "Teams are spread evenly across the groups",
-              "Enter team names or redraw them with \"Shuffle\"",
+              'Enter team names or redraw them with "Shuffle"',
               "In every group, everyone plays everyone – optionally with home and away legs",
             ],
             plan: "free",
@@ -1211,7 +1190,7 @@ function leagueEn(): ProductContent {
               "Three points per win, sorted by points",
               "Hit ratio and difference for the fine ranking",
               "Form of the last games as a W/L display",
-              "\"Next match\" card and group filter",
+              '"Next match" card and group filter',
             ],
             plan: "free",
             image: img(
@@ -1244,8 +1223,8 @@ function leagueEn(): ProductContent {
             text: "After the group stage you choose how many teams advance and play out the champion in a bracket. One match per pairing, no draws.",
             bullets: [
               "Advance per group or overall",
-              "\"With byes for the top seeds\" mode for any number of teams",
-              "\"Best vs worst\" mode, re-seeded before every round (with 2, 4, 8, 16 or 32 teams)",
+              '"With byes for the top seeds" mode for any number of teams',
+              '"Best vs worst" mode, re-seeded before every round (with 2, 4, 8, 16 or 32 teams)',
               "Up to 32 teams in the bracket, enter results right in the bracket",
               "Trophy for the champion",
             ],
@@ -1321,7 +1300,7 @@ function leagueEn(): ProductContent {
       {
         question: "How does the knockout phase work?",
         answer:
-          "After the group stage you decide how many teams advance, either per group or overall. In the mode with byes any number of teams works, and the top seeds get a bye where needed. In the \"best vs worst\" mode the seeding is redone before every round, which works with 2, 4, 8, 16 or 32 teams.",
+          'After the group stage you decide how many teams advance, either per group or overall. In the mode with byes any number of teams works, and the top seeds get a bye where needed. In the "best vs worst" mode the seeding is redone before every round, which works with 2, 4, 8, 16 or 32 teams.',
       },
       {
         question: "Do my friends need an account?",
@@ -1330,8 +1309,7 @@ function leagueEn(): ProductContent {
       },
       {
         question: "Do I need to install anything?",
-        answer:
-          "No. Pong League runs in your browser, on your phone just like on a computer.",
+        answer: "No. Pong League runs in your browser, on your phone just like on a computer.",
       },
     ],
     imageNote: "Example data: all names and results are made up.",

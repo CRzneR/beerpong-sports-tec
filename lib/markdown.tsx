@@ -5,21 +5,6 @@ import { Check } from "lucide-react";
 |--------------------------------------------------------------------------
 | MARKDOWN FÜR NEWS-BEITRÄGE
 |--------------------------------------------------------------------------
-|
-| Datei: lib/markdown.tsx
-|
-| Kleiner, abhängigkeitsfreier Markdown-Renderer (gibt React-Elemente aus,
-| kein HTML-String - es kann also nichts eingeschleust werden).
-|
-| Unterstützt:
-|   ## Überschrift / ### Unterüberschrift   (ein einzelnes # wird wie ## behandelt)
-|   Absätze, **fett**, *kursiv*, `Code`
-|   [Link](https://…) oder [Link](/pfad)
-|   ![Bildbeschreibung](/images/news/bild.webp)
-|   - Aufzählung, 1. nummerierte Liste
-|   > Zitat
-|   --- (Trennlinie)
-|
 */
 
 const SAFE_URL = /^(https?:\/\/|\/|#|mailto:)/i;
@@ -63,8 +48,15 @@ function renderInline(text: string, keyPrefix = "i"): ReactNode[] {
       const src = parts ? safeUrl(parts[2]) : null;
 
       if (parts && src) {
-        // eslint-disable-next-line @next/next/no-img-element
-        nodes.push(<img key={key} src={src} alt={parts[1]} loading="lazy" className="my-6 h-auto w-full rounded-2xl border border-white/10" />);
+        nodes.push(
+          <img
+            key={key}
+            src={src}
+            alt={parts[1]}
+            loading="lazy"
+            className="my-6 h-auto w-full rounded-2xl border border-white/10"
+          />,
+        );
       }
     } else if (token.startsWith("[")) {
       const parts = token.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
@@ -282,11 +274,17 @@ export function Markdown({ source }: { source: string }) {
 
             return src ? (
               <figure key={key} className="py-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src} alt={block.alt} loading="lazy" className="h-auto w-full rounded-2xl border border-white/10" />
+                <img
+                  src={src}
+                  alt={block.alt}
+                  loading="lazy"
+                  className="h-auto w-full rounded-2xl border border-white/10"
+                />
 
                 {block.alt ? (
-                  <figcaption className="mt-2 text-center text-xs text-white/35">{block.alt}</figcaption>
+                  <figcaption className="mt-2 text-center text-xs text-white/35">
+                    {block.alt}
+                  </figcaption>
                 ) : null}
               </figure>
             ) : (
@@ -296,7 +294,10 @@ export function Markdown({ source }: { source: string }) {
 
           case "code":
             return (
-              <pre key={key} className="overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-sm text-emerald-200">
+              <pre
+                key={key}
+                className="overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-sm text-emerald-200"
+              >
                 <code>{block.text}</code>
               </pre>
             );

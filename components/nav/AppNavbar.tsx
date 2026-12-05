@@ -14,7 +14,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { DeleteAccountSection } from "@/components/stats/DeleteAccountSection";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
-import { getOwnProStatus } from "@/app/[locale]/spieler/match/playerProfiles";
+import { getOwnPaidProStatus } from "@/app/[locale]/spieler/match/playerProfiles";
+import { ProPromoBanner } from "@/components/nav/ProPromoBanner";
 import { getTournaments } from "@/app/[locale]/turniere/tournamentStorage";
 import { createClient } from "@/lib/supabase/client";
 
@@ -115,7 +116,7 @@ export function AppNavbar({ app }: { app: AppId }) {
       return;
     }
 
-    getOwnProStatus()
+    getOwnPaidProStatus()
       .then((pro) => {
         if (!cancelled) {
           setIsPro(pro);
@@ -391,6 +392,9 @@ export function AppNavbar({ app }: { app: AppId }) {
           </div>
         )}
       </header>
+
+      {/* Hinweis "Pro für alle" - nur während der Aktion (lib/proPromotion.ts) */}
+      <ProPromoBanner app={app} />
 
       {/* Bewusst NICHT im <header>: dessen Weichzeichner würde "fixed" einsperren. */}
       {accountDialogOpen && userEmail && (

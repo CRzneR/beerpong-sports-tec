@@ -7,33 +7,17 @@ import { routing, type Locale } from "@/i18n/routing";
 |--------------------------------------------------------------------------
 | NEWS: BEITRÄGE LESEN
 |--------------------------------------------------------------------------
-|
-| Datei: lib/news.ts
-|
-| Beiträge liegen als Markdown-Dateien im Projekt:
-|
-|   content/news/<slug>/de.md
-|   content/news/<slug>/en.md      (optional - fehlt sie, gibt es den Beitrag nur auf Deutsch)
-|
-| Ordner, die mit "_" beginnen (z. B. _vorlage), werden ignoriert.
-| Beiträge mit "draft: true" im Kopf sind unsichtbar.
-|
-| Alles läuft beim Build (statische Seiten). Neuer Beitrag = Ordner anlegen,
-| pushen, Vercel baut neu.
-|
 */
 
 export type NewsPost = {
   slug: string;
   locale: Locale;
   title: string;
-  /* ISO-Datum, z. B. 2026-11-10 */
   date: string;
   category: string;
   excerpt: string;
   image?: string;
   imageAlt?: string;
-  /* Optional: Beitrag hat eine eigene, handgebaute Seite (z. B. "/pokale-ringe") */
   page?: string;
   body: string;
 };
@@ -89,7 +73,9 @@ function readPost(slug: string, locale: Locale): NewsPost | null {
   if (meta.draft === "true") return null;
 
   if (!meta.title || !/^\d{4}-\d{2}-\d{2}$/.test(meta.date ?? "")) {
-    console.warn(`[news] ${slug}/${locale}.md übersprungen: "title" und "date" (JJJJ-MM-TT) sind Pflicht.`);
+    console.warn(
+      `[news] ${slug}/${locale}.md übersprungen: "title" und "date" (JJJJ-MM-TT) sind Pflicht.`,
+    );
 
     return null;
   }
@@ -120,7 +106,6 @@ function listSlugs(): string[] {
     .filter((slug) => SLUG_PATTERN.test(slug));
 }
 
-/* Alle Beiträge einer Sprache, neueste zuerst. */
 export function getAllPosts(locale: Locale): NewsPost[] {
   return listSlugs()
     .map((slug) => readPost(slug, locale))
@@ -132,12 +117,10 @@ export function getPost(slug: string, locale: Locale): NewsPost | null {
   return readPost(slug, locale);
 }
 
-/* In welchen Sprachen es den Beitrag gibt (für hreflang). */
 export function getPostLocales(slug: string): Locale[] {
   return routing.locales.filter((locale) => readPost(slug, locale) !== null);
 }
 
-/* Alle Kombinationen für die statische Erzeugung der Beitragsseiten. */
 export function getStaticNewsParams(): { locale: Locale; slug: string }[] {
   return routing.locales.flatMap((locale) =>
     getAllPosts(locale)

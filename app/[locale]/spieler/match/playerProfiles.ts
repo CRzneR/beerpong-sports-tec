@@ -1,4 +1,5 @@
 import { AppError } from "@/lib/appError";
+import { isProPromotionActive } from "@/lib/proPromotion";
 import { createClient } from "@/lib/supabase/client";
 import { fetchAllPages } from "@/lib/supabase/fetchAll";
 import { cachedQuery, invalidateStatsCaches } from "@/lib/supabase/queryCache";
@@ -643,10 +644,41 @@ export async function getOwnProStatus(): Promise<boolean> {
     return false;
   }
 
+  /*
+   * PRO-AKTION: Läuft sie (siehe lib/proPromotion.ts), hat jede:r
+   * angemeldete Nutzer:in Pro. Die Datenbank bleibt unverändert.
+   */
+  if (isProPromotionActive()) {
+    return true;
+  }
+
+  return fetchPaidPro(supabase, userData.user.id);
+}
+
+/*
+ * Nur der GEKAUFTE Pro-Status (ohne Aktion). Für das "PRO"-Abzeichen in der
+ * Navigation: Während der Aktion sollen nicht alle ein Abzeichen tragen.
+ */
+export async function getOwnPaidProStatus(): Promise<boolean> {
+  const supabase = createClient();
+
+  const { data: userData } = await supabase.auth.getUser();
+
+  if (!userData.user) {
+    return false;
+  }
+
+  return fetchPaidPro(supabase, userData.user.id);
+}
+
+async function fetchPaidPro(
+  supabase: ReturnType<typeof createClient>,
+  userId: string,
+): Promise<boolean> {
   const { data, error } = await supabase
     .from("players")
     .select("is_pro")
-    .eq("user_id", userData.user.id)
+    .eq("user_id", userId)
     .maybeSingle();
 
   if (error) {
