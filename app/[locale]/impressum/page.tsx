@@ -42,11 +42,11 @@ export default function ImpressumPage() {
               Angaben gemäß § 5 DDG
             </h2>
             <p className="mt-2">
-              [Christoph Renz]
+              Christoph Renz
               <br />
-              [Herzogstandstraße ]
+              Herzogstandstraße 7
               <br />
-              [81539 München]
+              81539 München
               <br />
               Deutschland
             </p>
@@ -54,7 +54,7 @@ export default function ImpressumPage() {
 
           <section>
             <h2 className="text-xs font-black uppercase tracking-wider text-white">Kontakt</h2>
-            <p className="mt-2">E-Mail: [kontakt@beerpongsportstec.de]</p>
+            <p className="mt-2">E-Mail: kontakt@beerpongsportstec.de</p>
           </section>
 
           <section>
@@ -62,9 +62,9 @@ export default function ImpressumPage() {
               Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV
             </h2>
             <p className="mt-2">
-              [Christoph Renz]
+              Christoph Renz
               <br />
-              [Anschrift wie oben]
+              Anschrift wie oben
             </p>
           </section>
 

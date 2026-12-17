@@ -141,7 +141,7 @@ export async function getMatchLobby(id: string): Promise<MatchLobby | null> {
  * | LOBBY BEITRETEN
  * --------------------------------------------------------------------------
  *
- * HINWEIS: Liest den aktuellen Stand und schreibt ihn zurück. Bei zwei
+ * Liest den aktuellen Stand und schreibt ihn zurück. Bei zwei
  * Spielern, die im exakt gleichen Sekundenbruchteil beitreten, kann das
  * theoretisch einen Beitritt überschreiben (kein atomares DB-Update).
  * Für ein Beerpong-Turnier unter Freunden ist das ein akzeptables Risiko;
@@ -248,7 +248,7 @@ export async function startMatchLobby(lobbyId: string): Promise<MatchLobby> {
  * | LOBBY ALS BEENDET MARKIEREN
  * --------------------------------------------------------------------------
  *
- * NEU: Wird von der Live-Match-Seite aufgerufen, sobald das Match
+ * Wird von der Live-Match-Seite aufgerufen, sobald das Match
  * beendet und gespeichert ist. Nur DAS Gerät, das "Match starten"
  * geklickt hat, spielt das Match tatsächlich (siehe PlayerSetup.tsx) -
  * alle anderen Geräte hängen in einem "Warte auf Ergebnis"-Zustand fest

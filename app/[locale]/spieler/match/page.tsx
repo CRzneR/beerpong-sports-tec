@@ -14,14 +14,14 @@ import { useTranslations } from "next-intl";
  *
  * Route: /spieler/match (ohne id)
  *
- * FIX 1: Diese Datei enthielt bisher (offenbar ein Copy-Paste-Artefakt)
+ * Diese Datei enthielt bisher (offenbar ein Copy-Paste-Artefakt)
  * exakt denselben Code wie app/spieler/page.tsx - die komplette
  * Profilseite statt einer Lobby-Erstellung. Dadurch landete man beim
  * Klick auf "Neues Match starten" auf einer zweiten, identischen
  * Kopie der Profilseite, was wie ein Zurückspringen auf /spieler
  * aussah.
  *
- * FIX 2: Die erste Version dieser Seite blieb im Dev-Modus dauerhaft
+ * Die erste Version dieser Seite blieb im Dev-Modus dauerhaft
  * bei "Match wird erstellt ..." hängen. Grund: React führt Effects im
  * Dev-Modus testweise zweimal aus (mount -> cleanup -> erneuter
  * mount). Ein reiner startedRef-Boolean verhinderte zwar den zweiten
@@ -87,7 +87,9 @@ export default function NewMatchPage() {
             <Link
               href="/spieler"
               className="mt-4 inline-block rounded-full border border-white/[0.08] bg-white/[0.03] px-4 py-2 text-[10px] font-black uppercase tracking-wider text-white/50 transition hover:bg-white/[0.08] hover:text-white"
-            >{t("zurueckZumProfil")}</Link>
+            >
+              {t("zurueckZumProfil")}
+            </Link>
           </>
         ) : (
           <div className="text-sm font-bold text-white/40">{t("matchWirdErstellt")}</div>

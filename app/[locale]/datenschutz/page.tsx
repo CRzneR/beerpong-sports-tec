@@ -53,13 +53,13 @@ export default function DatenschutzPage() {
             <p className="mt-2">
               Verantwortlicher im Sinne der Datenschutz-Grundverordnung (DSGVO) ist:
               <br />
-              [Christoph Renz]
+              Christoph Renz
               <br />
-              [Bahnhofstraße 12]
+              Herzogstandstraße 7
               <br />
-              [81539 München]
+              81539 München
               <br />
-              E-Mail: [kontakt@beerpongsportstec.de]
+              E-Mail: kontakt@beerpongsportstec.de
             </p>
             <p className="mt-2">
               Kontaktdaten wie im{" "}

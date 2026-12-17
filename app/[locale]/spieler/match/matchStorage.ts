@@ -75,7 +75,7 @@ type ActionRow = {
 
 function normalizeCupIds(value: unknown): number[] {
   /*
-   * FIX: Becher-IDs sind Zahlen (1-10), keine Strings. Der alte Filter
+   * Becher-IDs sind Zahlen (1-10), keine Strings. Der alte Filter
    * (`typeof item === "string"`) hat dadurch bei JEDER rekonstruierten
    * Aktion die komplette cupIds-Liste rausgefiltert, wodurch
    * cupsRemoved in den aus getSavedMatches() aggregierten
@@ -105,13 +105,13 @@ function parseHitSlots(value: unknown): number[] | undefined {
  * | BECHER AUS DEN AKTIONEN REKONSTRUIEREN
  * --------------------------------------------------------------------------
  *
- * FIX: teamACups/teamBCups wurden hier bisher immer als leere Arrays
+ * teamACups/teamBCups wurden hier bisher immer als leere Arrays
  * aufgebaut ([]) - der Kommentar weiter unten behauptete zwar, sie
  * würden "aus den gespeicherten cup_ids aufgebaut", das ist aber nie
  * passiert. Dadurch zeigte z. B. die Match-Historie (MatchHistory.tsx)
  * für JEDES gespeicherte Match "0 Becher" bei beiden Teams an.
  *
- * Jetzt: 10 frische Becher pro Team, und für jede "hit"-Aktion werden
+ * 10 frische Becher pro Team, und für jede "hit"-Aktion werden
  * die getroffenen Becher beim GEGNERISCHEN Team des Werfers markiert -
  * exakt dieselbe Zuordnung wie in der Live-Logik (page.tsx).
  * --------------------------------------------------------------------------
@@ -244,7 +244,10 @@ async function buildSavedMatches(matches: MatchRow[]): Promise<SavedMatch[]> {
   ]);
 
   const playerIds = Array.from(
-    new Set([...matchPlayers.map((item) => item.player_id), ...actions.map((item) => item.player_id)]),
+    new Set([
+      ...matchPlayers.map((item) => item.player_id),
+      ...actions.map((item) => item.player_id),
+    ]),
   );
 
   const players = await fetchAllByIds<PlayerRow>(playerIds, (ids, from, to) =>
@@ -293,7 +296,7 @@ async function buildSavedMatches(matches: MatchRow[]): Promise<SavedMatch[]> {
 }
 
 /*
- * ACHTUNG: Lädt ALLE Matches mit ALLEN Würfen - bei vielen Daten teuer.
+ * Lädt ALLE Matches mit ALLEN Würfen - bei vielen Daten teuer.
  * Für Rangliste, Rating und Match-Liste stattdessen getMatchDigests()
  * (matchDigest.ts) und für ein Profil getSavedMatchesForPlayer() verwenden.
  * Diese Funktion bleibt nur als Fallback, falls die SQL-Funktion fehlt.

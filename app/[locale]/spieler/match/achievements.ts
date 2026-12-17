@@ -13,7 +13,6 @@ import {
  * | ACHIEVEMENTS
  * --------------------------------------------------------------------------
  *
- * Wie es funktioniert:
  *
  * 1. evaluateAchievements() ist eine reine Rechenfunktion: Sie geht alle
  *    Matches eines Spielers in zeitlicher Reihenfolge durch und sagt pro

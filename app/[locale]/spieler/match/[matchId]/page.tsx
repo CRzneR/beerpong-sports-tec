@@ -56,7 +56,7 @@ type MatchEvent =
       type: "hit";
 
       /*
-       * FIX: Team des Werfers direkt am Event, statt es später über
+       * Team des Werfers direkt am Event, statt es später über
        * players.find(playerId) nachzuschlagen. Extra-Treffer-Events
        * (siehe handleSaveExtraTreffer) haben playerId: "extra", die
        * zu keinem echten Spieler passt - ein Lookup würde dort immer
@@ -94,7 +94,7 @@ type MatchEvent =
  * | RUNDEN-TREFFER (noch nicht vom Tisch entfernt)
  * --------------------------------------------------------------------------
  *
- * NEU: Ein Treffer entfernt den Becher NICHT mehr sofort. Stattdessen
+ * Ein Treffer entfernt den Becher NICHT mehr sofort. Stattdessen
  * wird er hier vorgemerkt, bis die ganze Runde (alle Spieler des
  * aktiven Teams) geworfen hat - genau wie beim echten Spiel am Tisch,
  * wo getroffene Becher erst nach der kompletten Runde weggeräumt
@@ -671,7 +671,10 @@ export default function MatchPage() {
 
     if (phase.kind === "redemption") {
       return redemptionThrowsNeeded > 1
-        ? t("wurfXVonY", { current: Math.min(redemptionRound.length + 1, redemptionThrowsNeeded), total: redemptionThrowsNeeded })
+        ? t("wurfXVonY", {
+            current: Math.min(redemptionRound.length + 1, redemptionThrowsNeeded),
+            total: redemptionThrowsNeeded,
+          })
         : null;
     }
 
@@ -983,9 +986,7 @@ export default function MatchPage() {
 
         savedFinishedMatchRef.current = false;
 
-        setSaveError(
-          t("matchKonnteNichtGespeichert"),
-        );
+        setSaveError(t("matchKonnteNichtGespeichert"));
       });
   };
 
@@ -1806,7 +1807,9 @@ export default function MatchPage() {
               type="button"
               onClick={handleRetrySave}
               className="shrink-0 rounded-full border border-red-400/30 bg-red-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-red-200 transition hover:bg-red-400/20"
-            >{t("erneutVersuchen")}</button>
+            >
+              {t("erneutVersuchen")}
+            </button>
           </div>
         )}
 
@@ -1859,7 +1862,9 @@ export default function MatchPage() {
                 tracking-[0.2em]
                 text-blue-400
               "
-            >{t("pongStats")}</div>
+            >
+              {t("pongStats")}
+            </div>
 
             <h1
               className="
@@ -1868,7 +1873,9 @@ export default function MatchPage() {
                 font-black
                 uppercase
               "
-            >{t("freitagAbend")}</h1>
+            >
+              {t("freitagAbend")}
+            </h1>
           </div>
 
           <div className="flex items-center gap-4">
@@ -1892,13 +1899,17 @@ export default function MatchPage() {
                   bg-blue-400
                   shadow-[0_0_10px_rgba(96,165,250,0.95)]
                 "
-              />{t("matchLive")}</div>
+              />
+              {t("matchLive")}
+            </div>
 
             <button
               type="button"
               onClick={() => setShowAbortConfirm(true)}
               className="rounded-full border border-red-500/60 bg-red-500/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-red-200 shadow-[0_0_14px_rgba(239,68,68,0.35)] transition hover:bg-red-500/20"
-            >{t("abbruch")}</button>
+            >
+              {t("abbruch")}
+            </button>
           </div>
         </div>
       </header>
@@ -1906,7 +1917,15 @@ export default function MatchPage() {
       {/* ENDPHASE-HINWEIS */}
 
       {phase.kind === "redemption" && redemptionTeam && finalWinner === null && (
-        <div className="shrink-0 border-b border-yellow-400/20 bg-yellow-400/[0.07] px-5 py-1.5 text-center text-[10px] font-black uppercase tracking-[0.12em] text-yellow-300 lg:text-xs">{t("endphaseTeamWirftAuf", { redemptionTeam, redemptionTargetRemaining, redemptionWinnerTeam: redemptionWinnerTeam ?? "", length: redemptionRound.length, redemptionThrowsNeeded })}</div>
+        <div className="shrink-0 border-b border-yellow-400/20 bg-yellow-400/[0.07] px-5 py-1.5 text-center text-[10px] font-black uppercase tracking-[0.12em] text-yellow-300 lg:text-xs">
+          {t("endphaseTeamWirftAuf", {
+            redemptionTeam,
+            redemptionTargetRemaining,
+            redemptionWinnerTeam: redemptionWinnerTeam ?? "",
+            length: redemptionRound.length,
+            redemptionThrowsNeeded,
+          })}
+        </div>
       )}
 
       {/* MOBILE (< lg) */}
@@ -1931,14 +1950,18 @@ export default function MatchPage() {
             <div className="shrink-0 rounded-xl border border-blue-400/40 bg-gradient-to-r from-blue-600/30 via-[#080b16]/70 to-red-600/30 p-2 shadow-[0_0_16px_rgba(59,130,246,0.22)] backdrop-blur-md">
               <div className="flex items-center justify-center gap-3">
                 <div className="text-center">
-                  <div className="text-[7px] font-bold uppercase tracking-wider text-blue-300">{t("teamA")}</div>
+                  <div className="text-[7px] font-bold uppercase tracking-wider text-blue-300">
+                    {t("teamA")}
+                  </div>
                   <div className="text-lg font-black">{teamAScore}</div>
                 </div>
 
                 <div className="text-sm font-black text-white/60">:</div>
 
                 <div className="text-center">
-                  <div className="text-[7px] font-bold uppercase tracking-wider text-red-300">{t("teamB")}</div>
+                  <div className="text-[7px] font-bold uppercase tracking-wider text-red-300">
+                    {t("teamB")}
+                  </div>
                   <div className="text-lg font-black">{teamBScore}</div>
                 </div>
               </div>
@@ -1947,7 +1970,9 @@ export default function MatchPage() {
             {/* LETZTE AKTIONEN */}
 
             <div className="shrink-0 rounded-xl border border-blue-400/20 bg-white/[0.03] p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-md">
-              <div className="mb-1 text-[7px] font-black uppercase tracking-[0.18em] text-white/30">{t("letzteAktionen")}</div>
+              <div className="mb-1 text-[7px] font-black uppercase tracking-[0.18em] text-white/30">
+                {t("letzteAktionen")}
+              </div>
 
               <div className="space-y-1">
                 {events.length === 0 ? (
@@ -1986,7 +2011,9 @@ export default function MatchPage() {
                     ? "text-blue-400 [text-shadow:0_0_12px_rgba(59,130,246,0.7)]"
                     : "text-red-500 [text-shadow:0_0_12px_rgba(239,68,68,0.7)]"
                 }`}
-              >{t("team", { team })}</div>
+              >
+                {t("team", { team })}
+              </div>
 
               {startingTeam && activeTeamForDisplay === team && extraOwed === 0 && (
                 <span
@@ -1995,7 +2022,11 @@ export default function MatchPage() {
                       ? "border border-blue-400/40 bg-blue-500/15 text-blue-200"
                       : "border border-red-400/40 bg-red-500/15 text-red-200"
                   }`}
-                >{t("amZug", { v: getRoundThrowLabel(team) ? ` · ${getRoundThrowLabel(team)}` : "" })}</span>
+                >
+                  {t("amZug", {
+                    v: getRoundThrowLabel(team) ? ` · ${getRoundThrowLabel(team)}` : "",
+                  })}
+                </span>
               )}
             </div>
 
@@ -2051,21 +2082,27 @@ export default function MatchPage() {
                           onClick={() => handleMiss(player)}
                           disabled={playerDisabled}
                           className="min-h-7 rounded-lg border border-white/[0.12] bg-white/[0.07] text-[9px] font-black uppercase tracking-[0.1em] text-white/75 transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
-                        >{t("daneben")}</button>
+                        >
+                          {t("daneben")}
+                        </button>
 
                         <button
                           type="button"
                           onClick={() => handleHit(player)}
                           disabled={playerDisabled}
                           className="min-h-7 rounded-lg border border-blue-300/50 bg-gradient-to-b from-blue-400 to-blue-600 text-[9px] font-black uppercase tracking-[0.1em] text-white shadow-[0_0_12px_rgba(59,130,246,0.5)] transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:border-blue-400/20 disabled:from-blue-500/25 disabled:to-blue-600/25 disabled:text-white/45 disabled:shadow-none"
-                        >{t("getroffen")}</button>
+                        >
+                          {t("getroffen")}
+                        </button>
 
                         <button
                           type="button"
                           onClick={() => handleSpecial(player)}
                           disabled={!canUseSpecial}
                           className="min-h-7 rounded-lg border border-yellow-400/50 bg-yellow-400/[0.08] text-[9px] font-black uppercase tracking-[0.1em] text-yellow-300 transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
-                        >{t("special")}</button>
+                        >
+                          {t("special")}
+                        </button>
                       </div>
                     </div>
                   );
@@ -2082,7 +2119,9 @@ export default function MatchPage() {
             disabled={!canUndo}
             onClick={handleUndo}
             className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[0.09] px-5 py-2.5 text-[11px] font-black uppercase tracking-[0.15em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-md transition hover:bg-white/[0.15] active:scale-[0.98] disabled:cursor-not-allowed disabled:border-white/[0.06] disabled:bg-white/[0.02] disabled:text-white/20"
-          >{t("rueckgaengig")}</button>
+          >
+            {t("rueckgaengig")}
+          </button>
         </div>
       </div>
 
@@ -2118,10 +2157,14 @@ export default function MatchPage() {
                 text-blue-400
                 [text-shadow:0_0_14px_rgba(59,130,246,0.7)]
               "
-            >{t("teamA")}</div>
+            >
+              {t("teamA")}
+            </div>
 
             {startingTeam && activeTeamForDisplay === "A" && extraOwed === 0 && (
-              <span className="rounded-full border border-blue-400/40 bg-blue-500/15 px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.15em] text-blue-200">{t("amZug", { v: getRoundThrowLabel("A") ? ` · ${getRoundThrowLabel("A")}` : "" })}</span>
+              <span className="rounded-full border border-blue-400/40 bg-blue-500/15 px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.15em] text-blue-200">
+                {t("amZug", { v: getRoundThrowLabel("A") ? ` · ${getRoundThrowLabel("A")}` : "" })}
+              </span>
             )}
           </div>
 
@@ -2166,25 +2209,33 @@ export default function MatchPage() {
                 tracking-[0.18em]
                 text-white/60
               "
-            >{t("matchStatistik")}</div>
+            >
+              {t("matchStatistik")}
+            </div>
 
             <div className="grid grid-cols-3 gap-3 text-center">
               <div>
                 <StatIcon kind="throws" team="A" />
                 <div className="mt-1 text-xl font-black">{teamStats.A.throwsCount}</div>
-                <div className="text-[8px] uppercase tracking-wider text-white/45">{t("wuerfe")}</div>
+                <div className="text-[8px] uppercase tracking-wider text-white/45">
+                  {t("wuerfe")}
+                </div>
               </div>
 
               <div>
                 <StatIcon kind="hits" team="A" />
                 <div className="mt-1 text-xl font-black">{teamStats.A.hitsCount}</div>
-                <div className="text-[8px] uppercase tracking-wider text-white/45">{t("treffer")}</div>
+                <div className="text-[8px] uppercase tracking-wider text-white/45">
+                  {t("treffer")}
+                </div>
               </div>
 
               <div>
                 <StatIcon kind="cups" team="A" />
                 <div className="mt-1 text-xl font-black">{teamStats.A.opponentCupsRemaining}</div>
-                <div className="text-[8px] uppercase tracking-wider text-white/45">{t("becher")}</div>
+                <div className="text-[8px] uppercase tracking-wider text-white/45">
+                  {t("becher")}
+                </div>
               </div>
             </div>
           </div>
@@ -2216,7 +2267,9 @@ export default function MatchPage() {
                 tracking-[0.18em]
                 text-white/60
               "
-            >{t("letzteAktionen")}</div>
+            >
+              {t("letzteAktionen")}
+            </div>
 
             <div className="max-h-64 space-y-2 overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1">
               {events.length === 0 ? (
@@ -2284,10 +2337,14 @@ export default function MatchPage() {
                 text-red-500
                 [text-shadow:0_0_14px_rgba(239,68,68,0.7)]
               "
-            >{t("teamB")}</div>
+            >
+              {t("teamB")}
+            </div>
 
             {startingTeam && activeTeamForDisplay === "B" && extraOwed === 0 && (
-              <span className="rounded-full border border-red-400/40 bg-red-500/15 px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.15em] text-red-200">{t("amZug", { v: getRoundThrowLabel("B") ? ` · ${getRoundThrowLabel("B")}` : "" })}</span>
+              <span className="rounded-full border border-red-400/40 bg-red-500/15 px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.15em] text-red-200">
+                {t("amZug", { v: getRoundThrowLabel("B") ? ` · ${getRoundThrowLabel("B")}` : "" })}
+              </span>
             )}
           </div>
 
@@ -2332,25 +2389,33 @@ export default function MatchPage() {
                 tracking-[0.18em]
                 text-white/60
               "
-            >{t("matchStatistik")}</div>
+            >
+              {t("matchStatistik")}
+            </div>
 
             <div className="grid grid-cols-3 gap-3 text-center">
               <div>
                 <StatIcon kind="throws" team="B" />
                 <div className="mt-1 text-xl font-black">{teamStats.B.throwsCount}</div>
-                <div className="text-[8px] uppercase tracking-wider text-white/45">{t("wuerfe")}</div>
+                <div className="text-[8px] uppercase tracking-wider text-white/45">
+                  {t("wuerfe")}
+                </div>
               </div>
 
               <div>
                 <StatIcon kind="hits" team="B" />
                 <div className="mt-1 text-xl font-black">{teamStats.B.hitsCount}</div>
-                <div className="text-[8px] uppercase tracking-wider text-white/45">{t("treffer")}</div>
+                <div className="text-[8px] uppercase tracking-wider text-white/45">
+                  {t("treffer")}
+                </div>
               </div>
 
               <div>
                 <StatIcon kind="cups" team="B" />
                 <div className="mt-1 text-xl font-black">{teamStats.B.opponentCupsRemaining}</div>
-                <div className="text-[8px] uppercase tracking-wider text-white/45">{t("becher")}</div>
+                <div className="text-[8px] uppercase tracking-wider text-white/45">
+                  {t("becher")}
+                </div>
               </div>
             </div>
           </div>
@@ -2361,15 +2426,23 @@ export default function MatchPage() {
 
           <div className="flex shrink-0 items-center justify-around gap-6 rounded-2xl border border-blue-400/50 bg-gradient-to-r from-blue-600/35 via-[#080b16]/80 to-red-600/35 px-6 py-3 shadow-[0_0_22px_rgba(59,130,246,0.25),0_0_22px_rgba(239,68,68,0.18),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-md">
             <div className="text-center">
-              <div className="text-[9px] font-bold uppercase tracking-wider text-blue-300">{t("teamA")}</div>
-              <div className="text-4xl font-black [text-shadow:0_0_16px_rgba(59,130,246,0.8)]">{teamAScore}</div>
+              <div className="text-[9px] font-bold uppercase tracking-wider text-blue-300">
+                {t("teamA")}
+              </div>
+              <div className="text-4xl font-black [text-shadow:0_0_16px_rgba(59,130,246,0.8)]">
+                {teamAScore}
+              </div>
             </div>
 
             <div className="text-2xl font-black text-white/70">:</div>
 
             <div className="text-center">
-              <div className="text-[9px] font-bold uppercase tracking-wider text-red-300">{t("teamB")}</div>
-              <div className="text-4xl font-black [text-shadow:0_0_16px_rgba(239,68,68,0.8)]">{teamBScore}</div>
+              <div className="text-[9px] font-bold uppercase tracking-wider text-red-300">
+                {t("teamB")}
+              </div>
+              <div className="text-4xl font-black [text-shadow:0_0_16px_rgba(239,68,68,0.8)]">
+                {teamBScore}
+              </div>
             </div>
           </div>
 
@@ -2407,7 +2480,9 @@ export default function MatchPage() {
                 disabled:bg-white/[0.02]
                 disabled:text-white/20
               "
-            >{t("rueckgaengig")}</button>
+            >
+              {t("rueckgaengig")}
+            </button>
           </div>
         </div>
       </div>
@@ -2490,26 +2565,34 @@ export default function MatchPage() {
                 type="button"
                 onClick={() => setStartingTeam("A")}
                 className="w-full rounded-xl border border-blue-400/50 bg-blue-500/15 px-4 py-3 text-sm font-black uppercase tracking-wider text-blue-200 shadow-[0_0_16px_rgba(59,130,246,0.3)] transition hover:bg-blue-500/25"
-              >{t("teamA")}</button>
+              >
+                {t("teamA")}
+              </button>
 
               <button
                 type="button"
                 onClick={() => setStartingTeam("B")}
                 className="w-full rounded-xl border border-red-400/50 bg-red-500/15 px-4 py-3 text-sm font-black uppercase tracking-wider text-red-200 shadow-[0_0_16px_rgba(239,68,68,0.3)] transition hover:bg-red-500/25"
-              >{t("teamB")}</button>
+              >
+                {t("teamB")}
+              </button>
 
               <button
                 type="button"
                 onClick={() => setStartingTeam(Math.random() < 0.5 ? "A" : "B")}
                 className="w-full rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 py-3 text-[10px] font-black uppercase tracking-[0.15em] text-white/40 transition hover:bg-white/[0.06] hover:text-white"
-              >{t("zufaelligEntscheiden")}</button>
+              >
+                {t("zufaelligEntscheiden")}
+              </button>
             </div>
 
             <button
               type="button"
               onClick={() => setShowAbortConfirm(true)}
               className="mt-4 text-[10px] font-black uppercase tracking-[0.15em] text-white/25 transition hover:text-red-300"
-            >{t("matchAbbrechen")}</button>
+            >
+              {t("matchAbbrechen")}
+            </button>
           </div>
         </div>
       )}
@@ -2519,7 +2602,9 @@ export default function MatchPage() {
       {showAbortConfirm && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 px-5 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-2xl border border-white/[0.08] bg-[#0c0f16] p-6 text-center">
-            <div className="text-[9px] font-black uppercase tracking-[0.2em] text-red-400/70">{t("achtung")}</div>
+            <div className="text-[9px] font-black uppercase tracking-[0.2em] text-red-400/70">
+              {t("achtung")}
+            </div>
 
             <h2 className="mt-1 text-lg font-black uppercase text-white">{t("matchAbbrechen2")}</h2>
 
@@ -2540,7 +2625,9 @@ export default function MatchPage() {
                 disabled={aborting}
                 onClick={() => setShowAbortConfirm(false)}
                 className="w-full rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 py-3 text-[10px] font-black uppercase tracking-[0.15em] text-white/40 transition hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-              >{t("weiterspielen")}</button>
+              >
+                {t("weiterspielen")}
+              </button>
             </div>
           </div>
         </div>

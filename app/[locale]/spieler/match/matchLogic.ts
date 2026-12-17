@@ -24,7 +24,7 @@
 export type Team = "A" | "B";
 
 /*
- * FIX: "extra" ergänzt - Bonus-/Extra-Treffer-Becher (Aufhüpfer-Bonus,
+ * "extra" ergänzt - Bonus-/Extra-Treffer-Becher (Aufhüpfer-Bonus,
  * "beide trafen denselben Becher") werden in page.tsx mit shotType
  * "extra" gespeichert (siehe HitOverlay.tsx, ShotType). Ohne "extra"
  * hier war MatchAction.hitType dafür nicht breit genug typisiert -
@@ -426,7 +426,7 @@ export function togglePendingCup(state: MatchState, cupId: number): MatchState {
   }
 
   /*
-   * FIX: Becher-IDs sind pro Team von 1–10 vergeben
+   * Becher-IDs sind pro Team von 1–10 vergeben
    * und daher NICHT global eindeutig (Team A hat auch
    * einen Becher mit id=3, Team B ebenfalls).
    *
@@ -676,7 +676,7 @@ export function undoLastAction(state: MatchState): MatchState {
   }
 
   /*
-   * FIX: `previous` enthält bereits den korrekten
+   * `previous` enthält bereits den korrekten
    * actions-Verlauf UND ein previousState von `null`
    * (siehe stateBeforeAction in finishAction). Es reicht
    * also, direkt dorthin zurückzukehren.
