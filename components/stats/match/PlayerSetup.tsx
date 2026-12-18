@@ -26,6 +26,9 @@ import {
   type MatchLobby,
 } from "@/app/[locale]/spieler/match/matchLobby";
 
+import { getLastLiveSnapshot } from "@/app/[locale]/spieler/match/matchLive";
+import LiveMatchView from "@/components/stats/match/LiveMatchView";
+
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { localizePath } from "@/lib/localizePath";
@@ -478,21 +481,14 @@ export default function PlayerSetup({ lobbyId, onStart }: PlayerSetupProps) {
   }
 
   /*
-   * WARTE-BILDSCHIRM (Nicht-Host-Geräte, während das Match woanders läuft)
+   * LIVE-ANSICHT (Nicht-Host-Geräte, während das Match woanders läuft)
+   *
+   * Statt nur "Match läuft" sehen Zuschauer den Spielstand, den Tisch und die
+   * letzten Würfe. Der Stand kommt vom Host-Gerät (siehe matchLive.ts).
    */
 
   if (lobby.status === "live" && !isHost) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#07090d] px-5 py-6 text-center text-white">
-        <div className="max-w-xs">
-          <div className="text-[9px] font-black uppercase tracking-[0.2em] text-cyan-400">{t("pongStats")}</div>
-
-          <h1 className="mt-2 text-lg font-black uppercase">{t("matchLaeuft")}</h1>
-
-          <p className="mt-3 text-sm text-white/40">{t("dasMatchWirdGerade")}</p>
-        </div>
-      </main>
-    );
+    return <LiveMatchView lobbyId={lobby.id} />;
   }
 
   /*
@@ -506,6 +502,17 @@ export default function PlayerSetup({ lobbyId, onStart }: PlayerSetupProps) {
           <div className="text-[9px] font-black uppercase tracking-[0.2em] text-cyan-400">{t("pongStats")}</div>
 
           <h1 className="mt-2 text-lg font-black uppercase">{t("matchBeendet")}</h1>
+
+          {(() => {
+            /* Endstand aus der Live-Ansicht, falls dieses Gerät sie gesehen hat. */
+            const last = getLastLiveSnapshot(lobby.id);
+
+            return last ? (
+              <div className="mt-3 text-2xl font-black text-white">
+                {last.scoreA} <span className="text-white/40">:</span> {last.scoreB}
+              </div>
+            ) : null;
+          })()}
 
           <p className="mt-3 text-sm text-white/40">{t("abgeschlosseneMatchesFindestDu")}</p>
 

@@ -25,6 +25,7 @@ import { getMatchStats } from "../matchStats";
 import MatchResult from "@/components/stats/match/MatchResult";
 import { saveMatch } from "../matchStorage";
 import { finishMatchLobby, getMatchLobby } from "../matchLobby";
+import { startLiveBroadcast, type LiveBroadcast, type LiveSnapshot } from "../matchLive";
 import {
   clearMatchSession,
   loadMatchSession,
@@ -1146,6 +1147,122 @@ export default function MatchPage() {
     turnEpochStart,
     undoFloor,
     overtimeCount,
+  ]);
+
+  /*
+   * LIVE-ANSICHT FÜR ZUSCHAUER (siehe matchLive.ts)
+   *
+   * Dieses Gerät ist der Host: Es sendet nach jeder Änderung einen kleinen
+   * Schnappschuss an alle anderen Geräte der Lobby, die sonst nur "Match
+   * läuft" sähen. Der Kanal startet, sobald das Match läuft, und endet
+   * mit der Seite. Alles best effort: Ein Fehler beim Senden stört das
+   * Match nicht.
+   */
+
+  const liveRef = useRef<LiveBroadcast | null>(null);
+
+  useEffect(() => {
+    if (!sessionChecked || !setupDone || sessionClosedRef.current) {
+      return;
+    }
+
+    let live: LiveBroadcast | null = null;
+
+    try {
+      live = startLiveBroadcast(lobbyId);
+      liveRef.current = live;
+    } catch (err) {
+      console.error("Live-Ansicht konnte nicht gestartet werden:", err);
+    }
+
+    return () => {
+      live?.stop();
+      liveRef.current = null;
+    };
+  }, [sessionChecked, setupDone, lobbyId]);
+
+  useEffect(() => {
+    const live = liveRef.current;
+
+    if (!live) {
+      return;
+    }
+
+    /* "Wurf 1 von 2": nur, wenn die Runde mehrere Würfe hat (wie die Anzeige am Host). */
+    let throwInfo: LiveSnapshot["throwInfo"] = null;
+
+    if (phase.kind === "redemption") {
+      if (redemptionThrowsNeeded > 1) {
+        throwInfo = {
+          current: Math.min(redemptionRound.length + 1, redemptionThrowsNeeded),
+          total: redemptionThrowsNeeded,
+        };
+      }
+    } else if (throwsPerPlayer > 1) {
+      const teamPlayers = players.filter((player) => player.team === turnState.activeTeam);
+      const done = teamPlayers.reduce(
+        (sum, player) => sum + (turnState.throwCounts.get(player.id) ?? 0),
+        0,
+      );
+      const total = teamPlayers.length * throwsPerPlayer;
+
+      throwInfo = { current: Math.min(done + 1, total), total };
+    }
+
+    live.publish({
+      sentAt: Date.now(),
+      teamACups: teamACups.map((cup) => ({ id: cup.id, hit: cup.hit })),
+      teamBCups: teamBCups.map((cup) => ({ id: cup.id, hit: cup.hit })),
+      slotsA: teamACupSlots,
+      slotsB: teamBCupSlots,
+      pendingA: pendingCupIdsForTeamA,
+      pendingB: pendingCupIdsForTeamB,
+      scoreA: teamAScore,
+      scoreB: teamBScore,
+      players: players.map((player) => ({ id: player.id, name: player.name, team: player.team })),
+      activeTeam: startingTeam && extraOwed === 0 ? activeTeamForDisplay : null,
+      throwInfo,
+      endphaseTeam: phase.kind === "redemption" && finalWinner === null ? redemptionTeam : null,
+      overtime: overtimeCount,
+      winner: finalWinner,
+      events: events
+        .slice(-8)
+        .reverse()
+        .map((event) => ({
+          id: event.id,
+          name: event.playerName,
+          kind: event.type,
+          shot: event.type === "hit" ? event.shotType : null,
+          cups: event.type === "hit" ? event.cupIds.length : 0,
+          team: event.type === "hit" ? event.shooterTeam : null,
+          time: event.timestamp,
+        })),
+    });
+    // sessionChecked/setupDone: der Kanal startet erst dann (Effekt oben), danach sofort senden.
+  }, [
+    sessionChecked,
+    setupDone,
+    players,
+    teamACups,
+    teamBCups,
+    teamACupSlots,
+    teamBCupSlots,
+    pendingCupIdsForTeamA,
+    pendingCupIdsForTeamB,
+    teamAScore,
+    teamBScore,
+    startingTeam,
+    extraOwed,
+    activeTeamForDisplay,
+    phase,
+    finalWinner,
+    redemptionTeam,
+    redemptionRound,
+    redemptionThrowsNeeded,
+    throwsPerPlayer,
+    turnState,
+    overtimeCount,
+    events,
   ]);
 
   /*
