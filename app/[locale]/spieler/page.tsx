@@ -21,13 +21,32 @@ import { ComebackStats } from "@/components/stats/ComebackStats";
 import { ProfileProgressCompact } from "@/components/stats/ProfileProgressCompact";
 import { SkillRating } from "@/components/stats/SkillRating";
 import { TournamentCard } from "@/components/stats/TournamentCard";
-import { StatsRangeFilter } from "@/components/stats/StatsRangeFilter";
-import { StatsModeFilter } from "@/components/stats/StatsModeFilter";
+import { StatsFilterButton, StatsFilterChip } from "@/components/stats/StatsFilter";
+import { StatsTabs, type StatsTabId } from "@/components/stats/StatsTabs";
+import { AnalysisCard } from "@/components/stats/AnalysisCard";
+import { StatsHighlights } from "@/components/stats/StatsHighlights";
+import { AchievementsPreview } from "@/components/stats/AchievementsPreview";
+import {
+  BarsIcon,
+  CupIcon,
+  PlusCircleIcon,
+  SwapIcon,
+  UsersIcon,
+} from "@/components/stats/statsIcons";
+import {
+  comebackSummary,
+  cupSummary,
+  detailSummary,
+  matchupSummary,
+  moreSummary,
+  useStatsHighlights,
+} from "@/components/stats/statsHighlights";
 import {
   DashboardCustomizeButton,
   DashboardCustomizeModal,
   DASHBOARD_CARDS,
   useDashboardLayout,
+  type DashboardCardId,
 } from "@/components/stats/DashboardLayout";
 
 import { createClient } from "@/lib/supabase/client";
@@ -41,6 +60,24 @@ const DASHBOARD_CARD_COUNT = DASHBOARD_CARDS.length;
 
 /* Gewählter Spielmodus wird pro Gerät gemerkt. */
 const MODE_STORAGE_KEY = "bpst:stats-mode";
+
+/* Gewählter Reiter und aufgeklappte Analyse-Karten werden pro Gerät gemerkt. */
+const TAB_STORAGE_KEY = "bpst:stats-tab";
+const OPEN_STORAGE_KEY = "bpst:analysis-open";
+
+/* Welche Dashboard-Karten (siehe "Dashboard anpassen") zu welchem Reiter gehören. */
+const TAB_CARDS: Record<StatsTabId, DashboardCardId[]> = {
+  overview: ["summary", "rating", "chart"],
+  analysis: ["cups", "matchup", "flow", "detail", "more"],
+  games: ["history", "ranking", "tournament"],
+  achievements: ["achievements", "progress"],
+};
+
+const ALL_TABS: StatsTabId[] = ["overview", "analysis", "games", "achievements"];
+
+function isTabId(value: unknown): value is StatsTabId {
+  return typeof value === "string" && (ALL_TABS as string[]).includes(value);
+}
 
 function isGameMode(value: unknown): value is GameMode {
   return value === "all" || value === "solo" || value === "team";
@@ -91,6 +128,66 @@ function SpielerPageInner() {
   /* Dashboard anpassen: welche Karten sind sichtbar (pro Gerät gespeichert). */
   const layout = useDashboardLayout();
   const [customizeOpen, setCustomizeOpen] = useState(false);
+
+  /*
+   * Reiter (Übersicht / Analyse / Spiele / Erfolge). Startet wie der Modus mit
+   * dem Standard (gleicher Server- und Browser-Stand) und übernimmt den
+   * gemerkten Wert erst nach dem ersten Rendern.
+   */
+  const [tab, setTabState] = useState<StatsTabId>("overview");
+  const [openCards, setOpenCards] = useState<string[]>(["cups"]);
+
+  useEffect(() => {
+    try {
+      const storedTab = window.localStorage.getItem(TAB_STORAGE_KEY);
+
+      if (isTabId(storedTab)) {
+        setTabState(storedTab);
+      }
+
+      const storedOpen = window.localStorage.getItem(OPEN_STORAGE_KEY);
+
+      if (storedOpen) {
+        const parsed: unknown = JSON.parse(storedOpen);
+
+        if (Array.isArray(parsed)) {
+          setOpenCards(parsed.filter((item): item is string => typeof item === "string"));
+        }
+      }
+    } catch {
+      /* Speicher gesperrt: Standardwerte gelten bis zum Neuladen. */
+    }
+  }, []);
+
+  const changeTab = (next: StatsTabId) => {
+    setTabState(next);
+
+    try {
+      window.localStorage.setItem(TAB_STORAGE_KEY, next);
+    } catch {
+      /* Speicher gesperrt: nichts zu tun. */
+    }
+  };
+
+  const toggleCard = (id: string) => {
+    setOpenCards((current) => {
+      const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
+
+      try {
+        window.localStorage.setItem(OPEN_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        /* Speicher gesperrt: nichts zu tun. */
+      }
+
+      return next;
+    });
+  };
+
+  /* Reiter ohne sichtbare Karte entfallen; ist der gewählte weg, gilt der erste verbleibende. */
+  const visibleTabs = layout.ready
+    ? ALL_TABS.filter((id) => TAB_CARDS[id].some((card) => layout.isVisible(card)))
+    : [];
+  const activeTab: StatsTabId = visibleTabs.includes(tab) ? tab : (visibleTabs[0] ?? "overview");
 
   /*
    * LOGIN-STATUS
@@ -156,6 +253,15 @@ function SpielerPageInner() {
       cancelled = true;
     };
   }, [userEmail]);
+
+  const de = locale === "de";
+
+  /* Kernaussagen für Übersicht und Analyse (nur mit Pro, nur wo sie gebraucht werden). */
+  const { data: highlights, loading: highlightsLoading } = useStatsHighlights(
+    range,
+    mode,
+    Boolean(userEmail) && isPro && (activeTab === "overview" || activeTab === "analysis"),
+  );
 
   const [upgrading, setUpgrading] = useState(false);
   const [upgradeError, setUpgradeError] = useState<string | null>(null);
@@ -251,178 +357,285 @@ function SpielerPageInner() {
                   </div>
                 )}
 
-                {userEmail && (
+                {visibleTabs.length > 0 && (
                   <section className="mt-8">
-                    <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                      <div className="flex flex-col gap-5 md:flex-row md:flex-wrap md:items-end md:gap-8">
-                        <StatsRangeFilter
-                          value={range}
-                          onChange={setRange}
-                          otherFilterActive={mode !== "all"}
-                        />
+                    {(() => {
+                      /* Filter gilt nur für Übersicht und Analyse. */
+                      const showFilter =
+                        Boolean(userEmail) && (activeTab === "overview" || activeTab === "analysis");
+                      const filterActive = range !== "all" || mode !== "all";
+                      const resetFilter = () => {
+                        setRange("all");
+                        setMode("all");
+                      };
 
-                        <StatsModeFilter value={mode} onChange={setMode} />
-                      </div>
+                      return (
+                        <>
+                          <div className="flex items-center gap-2">
+                            <div className="min-w-0 flex-1">
+                              <StatsTabs value={activeTab} tabs={visibleTabs} onChange={changeTab} />
+                            </div>
 
-                      <DashboardCustomizeButton
-                        hiddenCount={layout.hidden.length}
-                        onClick={() => setCustomizeOpen(true)}
-                      />
-                    </div>
+                            {showFilter && (
+                              <div className="flex shrink-0 items-center gap-2">
+                                {filterActive && (
+                                  <div className="hidden md:block">
+                                    <StatsFilterChip range={range} mode={mode} onReset={resetFilter} />
+                                  </div>
+                                )}
+
+                                <StatsFilterButton
+                                  range={range}
+                                  mode={mode}
+                                  onRangeChange={setRange}
+                                  onModeChange={setMode}
+                                />
+                              </div>
+                            )}
+                          </div>
+
+                          {showFilter && filterActive && (
+                            <div className="mt-3 md:hidden">
+                              <StatsFilterChip range={range} mode={mode} onReset={resetFilter} />
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
                   </section>
                 )}
 
                 {layout.ready && (
                   <>
-                    {(layout.isVisible("summary") || layout.isVisible("more")) && (
-                      <section className="mt-4">
-                        {/*
-                          Die sechs Hauptwerte sind für alle sichtbar (auch ohne Pro).
-                          "Weitere Statistiken" blendet PerformanceStats selbst nur mit
-                          Pro ein.
-                        */}
-                        <PerformanceStats
-                          isPro={isPro}
-                          range={range}
-                          mode={mode}
-                          showMain={layout.isVisible("summary")}
-                          showMore={layout.isVisible("more")}
-                        />
-                      </section>
+                    {/* REITER: ÜBERSICHT */}
+
+                    {activeTab === "overview" && (
+                      <>
+                        {layout.isVisible("summary") && (
+                          <section className="mt-4">
+                            {/* Die sechs Hauptwerte sind für alle sichtbar (auch ohne Pro). */}
+                            <PerformanceStats
+                              isPro={isPro}
+                              range={range}
+                              mode={mode}
+                              showMain
+                              showMore={false}
+                            />
+                          </section>
+                        )}
+
+                        {(() => {
+                          const showRating = layout.isVisible("rating") && Boolean(userEmail);
+                          const showHighlights =
+                            Boolean(userEmail) &&
+                            (layout.isVisible("cups") ||
+                              layout.isVisible("matchup") ||
+                              layout.isVisible("detail"));
+
+                          if (!showRating && !showHighlights) {
+                            return null;
+                          }
+
+                          return (
+                            <section className="mt-6 md:mt-8">
+                              {/* Pro-Funktion: ohne Pro unscharf mit "Freischalten". */}
+                              <ProLock
+                                isPro={isPro}
+                                loggedIn={Boolean(userEmail)}
+                                onUpgrade={openProPreview}
+                                upgrading={upgrading}
+                              >
+                                <div
+                                  className={`grid gap-6 ${
+                                    showRating && showHighlights ? "md:grid-cols-2" : ""
+                                  }`}
+                                >
+                                  {showRating && <SkillRating />}
+                                  {showHighlights && (
+                                    <StatsHighlights
+                                      data={highlights}
+                                      loading={highlightsLoading}
+                                      onOpenAnalysis={() => changeTab("analysis")}
+                                    />
+                                  )}
+                                </div>
+                              </ProLock>
+                            </section>
+                          );
+                        })()}
+
+                        {(() => {
+                          const showChart = layout.isVisible("chart");
+                          const showPreview = Boolean(userEmail) && layout.isVisible("achievements");
+
+                          if (!showChart && !showPreview) {
+                            return null;
+                          }
+
+                          return (
+                            <section className="mt-6 md:mt-8">
+                              <ProLock
+                                isPro={isPro}
+                                loggedIn={Boolean(userEmail)}
+                                onUpgrade={openProPreview}
+                                upgrading={upgrading}
+                              >
+                                {/* Zwei Karten nebeneinander (mobil untereinander), gleich hoch. */}
+                                <div
+                                  className={`grid gap-6 ${
+                                    showChart && showPreview ? "md:grid-cols-2" : ""
+                                  }`}
+                                >
+                                  {showChart && <PerformanceChart range={range} mode={mode} />}
+                                  {showPreview && (
+                                    <AchievementsPreview onOpenAll={() => changeTab("achievements")} />
+                                  )}
+                                </div>
+                              </ProLock>
+                            </section>
+                          );
+                        })()}
+                      </>
                     )}
 
-                    {layout.isVisible("rating") && userEmail && (
-                      <section className="mt-6 md:mt-8">
-                        {/* Pro-Funktion: ohne Pro unscharf mit "Freischalten". */}
+                    {/* REITER: ANALYSE (aufklappbare Karten mit Kernaussage) */}
+
+                    {activeTab === "analysis" && (
+                      <section className="mt-4 md:mt-6">
                         <ProLock
                           isPro={isPro}
                           loggedIn={Boolean(userEmail)}
                           onUpgrade={openProPreview}
                           upgrading={upgrading}
                         >
-                          <SkillRating />
-                        </ProLock>
-                      </section>
-                    )}
-
-                    {(layout.isVisible("chart") || layout.isVisible("cups")) && (
-                      <section className="mt-6 md:mt-8">
-                        <ProLock
-                          isPro={isPro}
-                          loggedIn={Boolean(userEmail)}
-                          onUpgrade={openProPreview}
-                          upgrading={upgrading}
-                        >
-                          {/* Zwei Karten nebeneinander (mobil untereinander), gleich hoch; eine allein volle Breite. */}
-                          <div
-                            className={`grid gap-6 ${
-                              layout.isVisible("chart") && layout.isVisible("cups")
-                                ? "md:grid-cols-2"
-                                : ""
-                            }`}
-                          >
-                            {layout.isVisible("chart") && <PerformanceChart range={range} mode={mode} />}
-                            {layout.isVisible("cups") && <CupPositionStats range={range} mode={mode} />}
+                          <div className="space-y-3">
+                            {(
+                              [
+                                {
+                                  id: "cups",
+                                  icon: <CupIcon />,
+                                  title: de ? "Becher-Positionen" : "Cup positions",
+                                  summary: cupSummary(highlights?.cup, de),
+                                  node: <CupPositionStats range={range} mode={mode} />,
+                                },
+                                {
+                                  id: "matchup",
+                                  icon: <UsersIcon />,
+                                  title: "Matchups",
+                                  summary: matchupSummary(highlights?.matchups, de),
+                                  node: <MatchupStats range={range} mode={mode} />,
+                                },
+                                {
+                                  id: "flow",
+                                  icon: <SwapIcon />,
+                                  title: "Comebacks",
+                                  summary: comebackSummary(highlights?.comeback, de),
+                                  node: <ComebackStats range={range} mode={mode} />,
+                                },
+                                {
+                                  id: "detail",
+                                  icon: <BarsIcon />,
+                                  title: de ? "Wurf-Details" : "Throw details",
+                                  summary: detailSummary(highlights?.overall, de),
+                                  node: <PerformanceDetail range={range} mode={mode} />,
+                                },
+                                {
+                                  id: "more",
+                                  icon: <PlusCircleIcon />,
+                                  title: de ? "Weitere Statistiken" : "More statistics",
+                                  summary: moreSummary(highlights?.overall, de),
+                                  node: (
+                                    <PerformanceStats
+                                      isPro={isPro}
+                                      range={range}
+                                      mode={mode}
+                                      showMain={false}
+                                      showMore
+                                    />
+                                  ),
+                                },
+                              ] as const
+                            )
+                              .filter((card) => layout.isVisible(card.id))
+                              .map((card) => (
+                                <AnalysisCard
+                                  key={card.id}
+                                  icon={card.icon}
+                                  title={card.title}
+                                  summary={card.summary}
+                                  open={openCards.includes(card.id)}
+                                  onToggle={() => toggleCard(card.id)}
+                                >
+                                  {card.node}
+                                </AnalysisCard>
+                              ))}
                           </div>
                         </ProLock>
                       </section>
                     )}
 
-                    {layout.isVisible("detail") && (
-                      <section className="mt-6 md:mt-8">
-                        <ProLock
-                          isPro={isPro}
-                          loggedIn={Boolean(userEmail)}
-                          onUpgrade={openProPreview}
-                          upgrading={upgrading}
-                        >
-                          <PerformanceDetail range={range} mode={mode} />
-                        </ProLock>
-                      </section>
+                    {/* REITER: SPIELE */}
+
+                    {activeTab === "games" && (
+                      <>
+                        {(layout.isVisible("history") || layout.isVisible("ranking")) && (
+                          <section className="mt-4 md:mt-6">
+                            <ProLock
+                              isPro={isPro}
+                              loggedIn={Boolean(userEmail)}
+                              onUpgrade={openProPreview}
+                              upgrading={upgrading}
+                            >
+                              <div
+                                className={`grid gap-6 ${
+                                  layout.isVisible("history") && layout.isVisible("ranking")
+                                    ? "md:grid-cols-2"
+                                    : ""
+                                }`}
+                              >
+                                {layout.isVisible("history") && (
+                                  <MatchHistory onSelectMatch={setSelectedMatch} />
+                                )}
+                                {layout.isVisible("ranking") && (
+                                  <PlayerRanking onSelectPlayer={(player) => setSelectedPlayer(player)} />
+                                )}
+                              </div>
+                            </ProLock>
+                          </section>
+                        )}
+
+                        {layout.isVisible("tournament") && userEmail && isPro && (
+                          /* Pro-Funktion. Erscheint nur, wenn man in der Pong League mit einem Team verknüpft ist. */
+                          <section className="mt-6 empty:hidden md:mt-8">
+                            <TournamentCard />
+                          </section>
+                        )}
+                      </>
                     )}
 
-                    {layout.isVisible("flow") && (
-                      <section className="mt-6 md:mt-8">
-                        <ProLock
-                          isPro={isPro}
-                          loggedIn={Boolean(userEmail)}
-                          onUpgrade={openProPreview}
-                          upgrading={upgrading}
-                        >
-                          <ComebackStats range={range} mode={mode} />
-                        </ProLock>
-                      </section>
-                    )}
+                    {/* REITER: ERFOLGE */}
 
-                    {layout.isVisible("matchup") && (
-                      <section className="mt-6 md:mt-8">
+                    {activeTab === "achievements" && (
+                      <section className="mt-4 md:mt-6">
                         <ProLock
                           isPro={isPro}
                           loggedIn={Boolean(userEmail)}
                           onUpgrade={openProPreview}
                           upgrading={upgrading}
                         >
-                          <MatchupStats range={range} mode={mode} />
-                        </ProLock>
-                      </section>
-                    )}
-
-                    {(layout.isVisible("achievements") || layout.isVisible("history")) && (
-                      <section className="mt-6 md:mt-8">
-                        <ProLock
-                          isPro={isPro}
-                          loggedIn={Boolean(userEmail)}
-                          onUpgrade={openProPreview}
-                          upgrading={upgrading}
-                        >
-                          {/* Zwei Karten nebeneinander (mobil untereinander), gleich hoch; eine allein volle Breite. */}
                           <div
                             className={`grid gap-6 ${
-                              layout.isVisible("achievements") && layout.isVisible("history")
+                              layout.isVisible("achievements") &&
+                              layout.isVisible("progress") &&
+                              userEmail
                                 ? "md:grid-cols-2"
                                 : ""
                             }`}
                           >
                             {layout.isVisible("achievements") && <AchievementsSection />}
-                            {layout.isVisible("history") && (
-                              <MatchHistory onSelectMatch={setSelectedMatch} />
-                            )}
+                            {layout.isVisible("progress") && userEmail && <ProfileProgressCompact />}
                           </div>
                         </ProLock>
-                      </section>
-                    )}
-
-                    {layout.isVisible("progress") && userEmail && (
-                      <section className="mt-6 md:mt-8">
-                        {/* Pro-Funktion: ohne Pro unscharf mit "Freischalten". */}
-                        <ProLock
-                          isPro={isPro}
-                          loggedIn={Boolean(userEmail)}
-                          onUpgrade={openProPreview}
-                          upgrading={upgrading}
-                        >
-                          <ProfileProgressCompact />
-                        </ProLock>
-                      </section>
-                    )}
-
-                    {layout.isVisible("ranking") && (
-                      <section className="mt-6 md:mt-8">
-                        <ProLock
-                          isPro={isPro}
-                          loggedIn={Boolean(userEmail)}
-                          onUpgrade={openProPreview}
-                          upgrading={upgrading}
-                        >
-                          <PlayerRanking onSelectPlayer={(player) => setSelectedPlayer(player)} />
-                        </ProLock>
-                      </section>
-                    )}
-
-                    {layout.isVisible("tournament") && userEmail && isPro && (
-                      /* Pro-Funktion. Erscheint nur, wenn man in der Pong League mit einem Team verknüpft ist. */
-                      <section className="mt-6 empty:hidden md:mt-8">
-                        <TournamentCard />
                       </section>
                     )}
 
@@ -444,7 +657,7 @@ function SpielerPageInner() {
               </>
             )}
 
-            <section className="mt-8 pb-16">
+            <section className="mt-8">
               <Link
                 href="/spieler/match"
                 className="group relative flex min-h-28 items-center justify-between overflow-hidden rounded-3xl border border-cyan-400/20 bg-cyan-400/[0.05] px-6 transition duration-300 hover:border-cyan-400/40 hover:bg-cyan-400/[0.08] sm:px-8"
@@ -463,6 +676,18 @@ function SpielerPageInner() {
                   →
                 </div>
               </Link>
+            </section>
+
+            {/* Dashboard anpassen: bewusst ganz unten, es wird nur selten gebraucht. */}
+            <section className="mt-6 pb-16">
+              {userEmail && !proLoading && (
+                <div className="mx-auto w-fit">
+                  <DashboardCustomizeButton
+                    hiddenCount={layout.hidden.length}
+                    onClick={() => setCustomizeOpen(true)}
+                  />
+                </div>
+              )}
             </section>
 
           </>
