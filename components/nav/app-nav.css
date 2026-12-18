@@ -559,6 +559,139 @@ a.bst-nav-item {
   cursor: not-allowed;
 }
 
+/* ---------- Benutzername ändern (im Konto-Fenster) ---------- */
+
+.bst-nav-username {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--nav-line);
+}
+
+.bst-nav-username .bst-nav-dropdown-label {
+  padding-left: 0;
+  padding-top: 0;
+}
+
+.bst-nav-username-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bst-nav-username-row .bst-nav-account-value {
+  margin-top: 0;
+}
+
+.bst-nav-username-btn {
+  flex-shrink: 0;
+  padding: 7px 14px;
+  border: 1px solid rgba(var(--nav-accent-rgb), 0.4);
+  border-radius: 10px;
+  background: rgba(var(--nav-accent-rgb), 0.08);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--nav-accent);
+  cursor: pointer;
+}
+
+.bst-nav-username-btn:hover:not(:disabled) {
+  background: rgba(var(--nav-accent-rgb), 0.16);
+}
+
+.bst-nav-username-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.bst-nav-username-form {
+  margin-top: 12px;
+}
+
+.bst-nav-username-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--nav-muted);
+}
+
+.bst-nav-username-input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 11px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--nav-text);
+}
+
+.bst-nav-username-input:focus {
+  border-color: var(--nav-accent);
+  outline: none;
+}
+
+.bst-nav-username-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.bst-nav-username-save,
+.bst-nav-username-cancel {
+  padding: 10px 16px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bst-nav-username-save {
+  border: 1px solid var(--nav-accent);
+  background: var(--nav-accent);
+  color: #05080a;
+}
+
+.bst-nav-username-save:disabled,
+.bst-nav-username-cancel:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.bst-nav-username-cancel {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: var(--nav-text);
+}
+
+.bst-nav-username-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--nav-muted);
+}
+
+.bst-nav-username-msg {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.bst-nav-username-ok {
+  color: #34d399;
+}
+
+.bst-nav-username-error {
+  color: #f87171;
+}
+
 /* ---------- Fokus + Animation ---------- */
 
 .bst-nav :focus-visible,

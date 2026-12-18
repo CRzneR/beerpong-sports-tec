@@ -20,6 +20,7 @@ import { getTournaments } from "@/app/[locale]/turniere/tournamentStorage";
 import { createClient } from "@/lib/supabase/client";
 
 import { getAppNavContent, type AppNavContent } from "./appNavContent";
+import { UsernameChange } from "./UsernameChange";
 
 import "./app-nav.css";
 
@@ -433,11 +434,27 @@ function AccountDialog({
   const panelRef = useRef<HTMLDivElement>(null);
   const [ownedTournaments, setOwnedTournaments] = useState(0);
 
-  /* onClose in einer Referenz halten, damit der Effekt unten nur einmal läuft (kein erneutes Fokussieren). */
-  const onCloseRef = useRef(onClose);
+  /*
+   * Wurde der Benutzername geändert, lädt die Seite beim Schließen neu, damit
+   * der neue Name überall (Profil, Rangliste, ...) erscheint.
+   */
+  const usernameChangedRef = useRef(false);
+
+  const handleClose = () => {
+    if (usernameChangedRef.current) {
+      window.location.reload();
+
+      return;
+    }
+
+    onClose();
+  };
+
+  /* handleClose in einer Referenz halten, damit der Effekt unten nur einmal läuft (kein erneutes Fokussieren). */
+  const onCloseRef = useRef(handleClose);
 
   useEffect(() => {
-    onCloseRef.current = onClose;
+    onCloseRef.current = handleClose;
   });
 
   /* Pong League: Anzahl eigener Turniere für den Hinweis beim Löschen. */
@@ -503,7 +520,7 @@ function AccountDialog({
       data-app={app}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
-          onClose();
+          handleClose();
         }
       }}
     >
@@ -523,7 +540,7 @@ function AccountDialog({
           <button
             type="button"
             className="bst-nav-dialog-close"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label={content.account.close}
           >
             <X size={18} strokeWidth={2} aria-hidden="true" />
@@ -532,6 +549,13 @@ function AccountDialog({
 
         <div className="bst-nav-dialog-body">
           <AccountRow label={content.account.signedInAs}>{email}</AccountRow>
+
+          <UsernameChange
+            content={content}
+            onChanged={() => {
+              usernameChangedRef.current = true;
+            }}
+          />
 
           <button
             type="button"

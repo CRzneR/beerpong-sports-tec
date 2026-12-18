@@ -30,6 +30,24 @@ export type AppNavContent = {
     dialogTitle: string;
     signedInAs: string;
     close: string;
+    username: {
+      label: string;
+      change: string;
+      newName: string;
+      save: string;
+      saving: string;
+      cancel: string;
+      hint: string;
+      lockedUntil: string;
+      changed: string;
+      same: string;
+      taken: string;
+      tooSoon: string;
+      failed: string;
+      usernameTooShort: string;
+      usernameTooLong: string;
+      usernameChars: string;
+    };
   };
 };
 
@@ -52,6 +70,24 @@ export const APP_NAV_CONTENT: Record<NavLocale, AppNavContent> = {
       dialogTitle: "Konto",
       signedInAs: "Angemeldet als",
       close: "Schließen",
+      username: {
+        label: "Benutzername",
+        change: "Ändern",
+        newName: "Neuer Benutzername",
+        save: "Speichern",
+        saving: "Wird gespeichert …",
+        cancel: "Abbrechen",
+        hint: "Du kannst deinen Benutzernamen alle 30 Tage ändern. Nach einer Änderung ist er 30 Tage lang gesperrt.",
+        lockedUntil: "Nächste Änderung ab {date} möglich.",
+        changed: "Dein Benutzername wurde geändert.",
+        same: "Das ist schon dein Benutzername.",
+        taken: "Dieser Benutzername ist schon vergeben.",
+        tooSoon: "Du hast deinen Benutzernamen erst vor Kurzem geändert. Nächste Änderung ab {date} möglich.",
+        failed: "Der Benutzername konnte nicht geändert werden. Bitte versuche es später noch einmal.",
+        usernameTooShort: "Der Benutzername braucht mindestens 3 Zeichen.",
+        usernameTooLong: "Der Benutzername darf höchstens 20 Zeichen haben.",
+        usernameChars: "Erlaubt sind nur Buchstaben, Zahlen, Leerzeichen sowie _ . -",
+      },
     },
   },
   en: {
@@ -72,6 +108,24 @@ export const APP_NAV_CONTENT: Record<NavLocale, AppNavContent> = {
       dialogTitle: "Account",
       signedInAs: "Signed in as",
       close: "Close",
+      username: {
+        label: "Username",
+        change: "Change",
+        newName: "New username",
+        save: "Save",
+        saving: "Saving …",
+        cancel: "Cancel",
+        hint: "You can change your username every 30 days. After a change it is locked for 30 days.",
+        lockedUntil: "You can change it again from {date}.",
+        changed: "Your username has been changed.",
+        same: "That is already your username.",
+        taken: "This username is already taken.",
+        tooSoon: "You changed your username recently. You can change it again from {date}.",
+        failed: "The username could not be changed. Please try again later.",
+        usernameTooShort: "The username needs at least 3 characters.",
+        usernameTooLong: "The username can have at most 20 characters.",
+        usernameChars: "Only letters, numbers, spaces and _ . - are allowed.",
+      },
     },
   },
 };
