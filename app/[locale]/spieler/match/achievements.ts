@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 
 import { isNonThrowAction } from "./matchLogic";
-import { getSavedMatchesForPlayer, type SavedMatch } from "./matchStorage";
+import { getSavedMatches, type SavedMatch } from "./matchStorage";
 import { getRegisteredPlayerIds } from "./playerProfiles";
 import {
   getMyTournamentOutcomes,
@@ -13,6 +13,7 @@ import {
  * | ACHIEVEMENTS
  * --------------------------------------------------------------------------
  *
+ * Wie es funktioniert:
  *
  * 1. evaluateAchievements() ist eine reine Rechenfunktion: Sie geht alle
  *    Matches eines Spielers in zeitlicher Reihenfolge durch und sagt pro
@@ -25,6 +26,10 @@ import {
  *    und liefert die Anzeige-Daten. Freigeschaltet bleibt freigeschaltet,
  *    auch wenn sich die Statistik später verschlechtert oder
  *    zurückgesetzt wird.
+ *
+ * PARTNER: Achievements gibt es nur für Spiele mit Partner (mindestens zwei
+ * Spieler im eigenen Team). Einzelspiele zählen für kein Achievement
+ * (nicht für Marathon, nicht für Serien, nicht für Würfe).
  *
  * "GEWERTET": Ein Spiel ist gewertet, wenn ALLE Spieler darin
  * registriert sind (kein Gast). Das passt zur Rangliste, die ebenfalls
@@ -58,6 +63,9 @@ export const THRESHOLDS = {
   anomalyThrows: 30,
   anomalyMinHits: 24, // 80 % von 30
 
+  /* The Comeback King: so viele Becher zurückliegen und das Spiel trotzdem gewinnen. */
+  comebackDeficit: 5,
+
   /* Undefeated Champion: Turnier gewonnen, ohne ein Spiel zu verlieren, ab dieser Größe. */
   undefeatedMinTeams: 8,
   undefeatedMinPlayers: 16,
@@ -73,6 +81,7 @@ export type AchievementKey =
   | "chosenOne"
   | "undefeatedChampion"
   | "tournamentWinner"
+  | "comebackKing"
   | "anomaly";
 
 export type AchievementDefinition = {
@@ -91,7 +100,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   {
     key: "marathon",
     title: "Marathon-Spieler",
-    description: `Absolviere ${THRESHOLDS.marathonMatches} Spiele insgesamt.`,
+    description: `Absolviere ${THRESHOLDS.marathonMatches} Spiele mit Partner insgesamt.`,
     available: true,
   },
   {
@@ -109,7 +118,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   {
     key: "unstoppable",
     title: "Unaufhaltsam",
-    description: `Gewinne ${THRESHOLDS.unstoppableWins} gewertete Spiele in Folge. Spiele mit Gästen zählen nicht.`,
+    description: `Gewinne ${THRESHOLDS.unstoppableWins} gewertete Spiele in Folge. Jede Niederlage unterbricht die Serie. Siege in Spielen mit Gästen zählen nicht.`,
     available: true,
   },
   {
@@ -121,13 +130,13 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   {
     key: "lastShot",
     title: "Last Shot Standing",
-    description: `Gewinne ${THRESHOLDS.lastShotMatches} gewertete Spiele mit dem entscheidenden letzten Treffer, während dein Team nur noch höchstens ${THRESHOLDS.lastShotMaxOwnCups} Becher hatte.`,
+    description: `Gewinne ${THRESHOLDS.lastShotMatches} gewertete Spiele, in denen du selbst den entscheidenden letzten Treffer erzielst (nicht dein Partner), während dein Team nur noch höchstens ${THRESHOLDS.lastShotMaxOwnCups} Becher hatte.`,
     available: true,
   },
   {
     key: "chosenOne",
     title: "The Chosen One",
-    description: `Gewinne ${THRESHOLDS.chosenOneWins} gewertete Spiele in Folge, mit mindestens ${THRESHOLDS.chosenOneHits} Treffern über diese Spiele.`,
+    description: `Gewinne ${THRESHOLDS.chosenOneWins} gewertete Spiele in Folge, mit mindestens ${THRESHOLDS.chosenOneHits} Treffern über diese Spiele. Jede Niederlage unterbricht die Serie.`,
     available: true,
   },
   {
@@ -141,6 +150,12 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     title: "Turniersieger",
     description:
       "Gewinne ein Turnier in der Pong League. Dein Profil muss dafür mit deinem Team verknüpft sein.",
+    available: true,
+  },
+  {
+    key: "comebackKing",
+    title: "The Comeback King",
+    description: `Hole einen Rückstand von mindestens ${THRESHOLDS.comebackDeficit} Bechern auf und gewinne das gewertete Spiel.`,
     available: true,
   },
   {
@@ -216,7 +231,14 @@ export function evaluateAchievements(
   registeredIds: Set<string>,
 ): AchievementEvaluation[] {
   const chronological = matches
-    .filter((match) => match.state.players.some((player) => player.id === playerId))
+    .filter((match) => {
+      const me = match.state.players.find((player) => player.id === playerId);
+
+      /* Nur Spiele mit Partner: mindestens zwei Spieler im eigenen Team. */
+      return (
+        Boolean(me) && match.state.players.filter((player) => player.team === me?.team).length >= 2
+      );
+    })
     .sort((a, b) => new Date(a.savedAt).getTime() - new Date(b.savedAt).getTime());
 
   const unlocks = new Map<AchievementKey, { at: string; matchId: string }>();
@@ -242,6 +264,9 @@ export function evaluateAchievements(
   let streakHits: number[] = [];
 
   let lastShotCount = 0;
+
+  /* Größter Becher-Rückstand, den du in einem gewonnenen, gewerteten Spiel aufgeholt hast. */
+  let bestComeback = 0;
 
   for (const match of chronological) {
     const { players, actions, winner } = match.state;
@@ -312,7 +337,19 @@ export function evaluateAchievements(
       }
     }
 
-    /* Siegesserien (nur gewertete Spiele; Spiele mit Gästen werden übersprungen) */
+    /*
+     * SIEGESSERIEN: Jede Niederlage unterbricht die Serie, auch in einem
+     * Spiel mit Gästen. Siege in Spielen mit Gästen zählen nicht mit,
+     * unterbrechen aber nichts. Ein Spiel ohne Ergebnis (abgebrochen) ist
+     * neutral.
+     */
+
+    if (lost) {
+      winStreak = 0;
+      streakHits = [];
+    }
+
+    /* Siegesserien (nur gewertete Spiele) */
 
     if (rated) {
       if (won) {
@@ -332,9 +369,42 @@ export function evaluateAchievements(
             unlock("chosenOne", match);
           }
         }
-      } else if (lost) {
-        winStreak = 0;
-        streakHits = [];
+      }
+    }
+
+    /*
+     * THE COMEBACK KING
+     *
+     * Rückstand = Becher deines Teams, die der Gegner getroffen hat, minus
+     * Becher des Gegners, die dein Team getroffen hat (Strafbecher und
+     * umgeworfene Becher zählen mit, sie entfernen ebenfalls einen Becher).
+     * Entscheidend ist der größte Rückstand während des Spiels. Wer das
+     * Spiel danach gewinnt, hat ihn aufgeholt.
+     */
+
+    if (rated) {
+      const ownCupsLost = new Set<number>();
+      const opponentCupsLost = new Set<number>();
+      let worstDeficit = 0;
+
+      for (const action of actions) {
+        if (action.type !== "hit") {
+          continue;
+        }
+
+        const target = action.team === me.team ? opponentCupsLost : ownCupsLost;
+
+        action.cupIds.filter((id) => id >= 1 && id <= 10).forEach((id) => target.add(id));
+
+        worstDeficit = Math.max(worstDeficit, ownCupsLost.size - opponentCupsLost.size);
+      }
+
+      if (won) {
+        bestComeback = Math.max(bestComeback, worstDeficit);
+
+        if (worstDeficit >= THRESHOLDS.comebackDeficit) {
+          unlock("comebackKing", match);
+        }
       }
     }
 
@@ -374,6 +444,8 @@ export function evaluateAchievements(
         }
 
         const ownRemaining = 10 - ownCupsHit.size;
+
+        /* Zählt insgesamt, nicht in Folge: andere Spiele dazwischen ändern nichts. */
 
         if (ownRemaining >= 1 && ownRemaining <= THRESHOLDS.lastShotMaxOwnCups) {
           lastShotCount += 1;
@@ -421,16 +493,24 @@ export function evaluateAchievements(
       label: `Längste Serie: ${bestOnFireStreak} Treffer`,
     },
     unstoppable: {
-      current: Math.min(bestWinStreak, THRESHOLDS.unstoppableWins),
+      current: Math.min(winStreak, THRESHOLDS.unstoppableWins),
       target: THRESHOLDS.unstoppableWins,
-      label: `Längste Serie: ${bestWinStreak} Siege`,
+      label: `Aktuelle Serie: ${winStreak} · Rekord: ${bestWinStreak}`,
     },
     chosenOne: {
-      current: Math.min(bestWinStreak, THRESHOLDS.chosenOneWins),
+      current: Math.min(winStreak, THRESHOLDS.chosenOneWins),
       target: THRESHOLDS.chosenOneWins,
-      label: `Längste Serie: ${bestWinStreak} Siege`,
+      label: `Aktuelle Serie: ${winStreak} · Rekord: ${bestWinStreak}`,
     },
     deadeye: windowLabel(deadeyeWindow, THRESHOLDS.deadeyeThrows, THRESHOLDS.deadeyeMinHits),
+    comebackKing: {
+      current: Math.min(bestComeback, THRESHOLDS.comebackDeficit),
+      target: THRESHOLDS.comebackDeficit,
+      label:
+        bestComeback > 0
+          ? `Größter aufgeholter Rückstand: ${bestComeback} Becher`
+          : "Noch kein Rückstand aufgeholt",
+    },
     anomaly: windowLabel(anomalyWindow, THRESHOLDS.anomalyThrows, THRESHOLDS.anomalyMinHits),
     lastShot: {
       current: Math.min(lastShotCount, THRESHOLDS.lastShotMatches),
@@ -531,8 +611,7 @@ export async function syncAchievements(playerId: string): Promise<AchievementVie
   const supabase = createClient();
 
   const [matches, registeredIds, tournamentOutcomes] = await Promise.all([
-    /* Nur die Matches dieses Spielers, nicht die ganze Datenbank. */
-    getSavedMatchesForPlayer(playerId),
+    getSavedMatches(),
     getRegisteredPlayerIds(),
     /* Turnier-Daten sind eine Zugabe: Fehlt z. B. noch das SQL, läuft der Rest trotzdem. */
     getMyTournamentOutcomes(playerId).catch((err) => {

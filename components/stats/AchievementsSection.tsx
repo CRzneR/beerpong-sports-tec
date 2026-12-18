@@ -1,165 +1,331 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState, type ReactNode } from "react";
+import Image from "next/image";
 
 import { PanelModal, PanelTitle } from "@/components/stats/PanelCard";
 
-import { getOwnProfile } from "@/app/[locale]/spieler/match/playerProfiles";
-import {
-  syncAchievements,
-  type AchievementKey,
-  type AchievementView,
-  THRESHOLDS,
-} from "@/app/[locale]/spieler/match/achievements";
-import { useLocale, useTranslations } from "next-intl";
+import { achievementBadgeSrc, useAchievements } from "@/components/stats/useAchievements";
+import type { AchievementView } from "@/app/[locale]/spieler/match/achievements";
 
 /*
  * --------------------------------------------------------------------------
- * | ACHIEVEMENTS IM PROFIL
+ * | ACHIEVEMENTS IM PROFIL: DIE HERAUSFORDERUNGEN
  * --------------------------------------------------------------------------
  *
  * AchievementsSection lädt die Daten (und speichert dabei neu erreichte
  * Achievements), AchievementsView zeigt sie nur an.
  *
- * Bewusst ohne Animation im Spiel: Achievements erscheinen ausschließlich
- * hier im Profil, neu erreichte mit einer "Neu"-Markierung. Gesperrte
- * Achievements werden gar nicht angezeigt.
+ * Gezeigt werden die Herausforderungen untereinander (eine pro Zeile):
+ * ganz links das Abzeichen, daneben Titel, Aufgabe und Fortschritt. Das
+ * Abzeichen sieht man nur, wenn die Herausforderung geschafft ist. Vorher
+ * steht dort eine schwarze Kachel mit Schloss. Das macht neugierig: Man
+ * sieht, was man noch schaffen kann, und wie weit man schon ist.
  *
- * Bilder: public/achievements/<key>.webp (siehe badgeSrc).
+ *  - Karte im Profil: die 4 Herausforderungen, die am nächsten dran sind.
+ *    Sind weniger als 4 offen, füllen die zuletzt geschafften auf.
+ *  - "Alle Achievements": Overlay mit allen, getrennt in "Offen" und
+ *    "Geschafft".
+ *
+ * Fast geschafft (ab 75 %) wird gold hervorgehoben. Klassen stehen bewusst
+ * als vollständige Strings da, damit Tailwind sie beim Build nicht
+ * wegoptimiert. Die Balkenbreite kommt per style (nie per Klasse).
  * --------------------------------------------------------------------------
  */
 
-/*
- * Rang-Stufe pro Achievement (die Pille unter der Beschreibung).
- * Reine Darstellung - die Stufe wird hier festgelegt, nicht berechnet.
- * Klassen stehen bewusst als vollständige Strings da, damit Tailwind sie
- * beim Build nicht wegoptimiert.
- */
+/* Ab diesem Anteil gilt eine Herausforderung als "fast geschafft". */
+const ALMOST_THRESHOLD = 75;
 
-type Tier = "ROOKIE" | "CONTENDER" | "ELITE" | "MASTER" | "LEGEND";
+const PREVIEW_COUNT = 4;
 
-const TIER_BY_KEY: Record<AchievementKey, Tier> = {
-  marathon: "ROOKIE",
-  perfectionist: "CONTENDER",
-  onFire: "ELITE",
-  unstoppable: "MASTER",
-  deadeye: "ROOKIE",
-  lastShot: "MASTER",
-  chosenOne: "LEGEND",
-  undefeatedChampion: "LEGEND",
-  tournamentWinner: "MASTER",
-  anomaly: "LEGEND",
-};
+/* Hinweis unter der Liste und im Overlay. */
+const PARTNER_NOTE = "Achievements zählen nur in Spielen mit Partner.";
 
-const TIER_STYLE: Record<Tier, string> = {
-  ROOKIE: "border-orange-400/40 bg-orange-700/30 text-orange-200",
-  CONTENDER: "border-slate-300/35 bg-slate-500/25 text-slate-100",
-  ELITE: "border-yellow-500/45 bg-yellow-700/30 text-yellow-200",
-  MASTER: "border-violet-400/45 bg-violet-600/30 text-violet-200",
-  LEGEND: "border-red-400/45 bg-red-700/30 text-red-200",
-};
-
-/*
- * Badge-Bilder liegen in public/achievements/<key>.webp
- * (Dateiname = AchievementKey, z. B. marathon.webp).
- */
-
-function badgeSrc(key: AchievementKey): string {
-  return `/achievements/${key}.webp`;
-}
-
-function formatDate(iso: string | null, locale: string): string {
+function formatDate(iso: string | null): string {
   if (!iso) {
     return "";
   }
 
   const date = new Date(iso);
 
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(locale);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("de-DE");
 }
 
-export function AchievementsView({ achievements }: { achievements: AchievementView[] }) {
-  const t = useTranslations("Stats.AchievementsSection");
-  const locale = useLocale();
+/* Fortschritt in Prozent (0-100). Ohne Fortschrittsdaten 0. */
+function percentOf(item: AchievementView): number {
+  if (item.unlocked) {
+    return 100;
+  }
 
-  /*
-   * Nur FREIGESCHALTETE Achievements werden gezeigt. Gesperrte tauchen
-   * nirgends auf - weder als Karte noch als Fortschritt oder Zähler
-   * ("x von 9"), damit man sie erst beim Freischalten entdeckt.
-   * Neueste zuerst.
-   */
+  if (!item.progress || item.progress.target <= 0) {
+    return 0;
+  }
 
-  const unlocked = achievements
-    .filter((item) => item.unlocked)
+  return Math.max(
+    0,
+    Math.min(100, Math.round((item.progress.current / item.progress.target) * 100)),
+  );
+}
+
+function timeOf(item: AchievementView): number {
+  return item.unlockedAt ? new Date(item.unlockedAt).getTime() : 0;
+}
+
+/* Offen: Wer am weitesten ist, steht oben. Bei Gleichstand bleibt die Reihenfolge aus der Definition. */
+function sortOpen(items: AchievementView[]): AchievementView[] {
+  return items
+    .map((item, index) => ({ item, index }))
     .sort((a, b) => {
-      const timeA = a.unlockedAt ? new Date(a.unlockedAt).getTime() : 0;
-      const timeB = b.unlockedAt ? new Date(b.unlockedAt).getTime() : 0;
+      const availableA = a.item.available ? 1 : 0;
+      const availableB = b.item.available ? 1 : 0;
 
-      return timeB - timeA;
-    });
+      if (availableA !== availableB) {
+        return availableB - availableA;
+      }
 
-  if (unlocked.length === 0) {
+      return percentOf(b.item) - percentOf(a.item) || a.index - b.index;
+    })
+    .map((entry) => entry.item);
+}
+
+/* Geschafft: Neueste zuerst. */
+function sortDone(items: AchievementView[]): AchievementView[] {
+  return [...items].sort((a, b) => timeOf(b) - timeOf(a));
+}
+
+/* Balken, der beim Erscheinen von 0 auf den Wert läuft. */
+function ProgressBar({ percent, almost }: { percent: number; almost: boolean }) {
+  const [shown, setShown] = useState(0);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setShown(percent));
+
+    return () => cancelAnimationFrame(frame);
+  }, [percent]);
+
+  return (
+    <div
+      className="h-2 w-full overflow-hidden rounded-full bg-white/[0.07]"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent}
+    >
+      <div
+        className={`h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none ${
+          almost
+            ? "bg-gradient-to-r from-yellow-500 to-yellow-300 shadow-[0_0_10px_rgba(250,204,21,0.55)]"
+            : "bg-gradient-to-r from-cyan-500 to-cyan-300"
+        }`}
+        style={{ width: `${shown}%` }}
+      />
+    </div>
+  );
+}
+
+/* Anfangsbuchstaben als Ersatz, falls die Bilddatei fehlt. */
+function initials(title: string): string {
+  return title
+    .split(/[\s-]+/)
+    .filter((word) => word.length > 0 && word.toLowerCase() !== "the")
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("");
+}
+
+/*
+ * Kachel ganz links. Geschafft: das Abzeichen. Sonst: schwarz mit Schloss,
+ * das Bild wird dann gar nicht erst geladen.
+ */
+function BadgeTile({ item }: { item: AchievementView }) {
+  const [failed, setFailed] = useState(false);
+
+  if (!item.unlocked) {
     return (
-      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-6 text-center">
-        <div className="text-sm font-bold text-white/50">{t("nochKeineAchievementsFreigeschalte")}</div>
-        <div className="mt-1 text-xs font-semibold text-white/30">{t("spieleMatchesUmAchievements")}</div>
+      <div
+        aria-label="Noch gesperrt"
+        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-black text-white/25 md:h-16 md:w-16"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="h-6 w-6"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="5" y="11" width="14" height="9" rx="2" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        </svg>
       </div>
     );
   }
 
   return (
-    <div>
-      <div className="mb-4 text-xs font-black uppercase tracking-wider text-white/60">
-        {t("achievementsFreigeschaltet", { count: unlocked.length })}</div>
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-400/30 bg-black md:h-16 md:w-16">
+      {failed ? (
+        <span className="text-xs font-black uppercase tracking-wider text-emerald-300">
+          {initials(item.title)}
+        </span>
+      ) : (
+        <Image
+          src={achievementBadgeSrc(item.key)}
+          alt={item.title}
+          width={128}
+          height={128}
+          className="h-full w-full object-contain"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </div>
+  );
+}
 
-      {/* Mobil 2 Karten nebeneinander, darüber 3 bzw. 4 - bewusst kompakt. */}
-      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-3 lg:grid-cols-4">
-        {unlocked.map((item) => {
-          const tier = TIER_BY_KEY[item.key];
+function Challenge({ item }: { item: AchievementView }) {
+  const percent = percentOf(item);
+  const done = item.unlocked;
+  const almost = !done && item.available && percent >= ALMOST_THRESHOLD;
 
-          return (
-            <div
-              key={item.key}
-              className="relative flex flex-col items-center rounded-xl border border-white/[0.08] bg-[#0b0f14] px-3 pb-3 pt-2.5 text-center md:rounded-2xl md:px-4 md:pb-4 md:pt-3"
-            >
-              {item.isNew && (
-                <span className="absolute right-2 top-2 z-10 rounded-full border border-yellow-400/30 bg-yellow-400/10 px-1.5 py-0.5 text-[7px] font-black uppercase tracking-wider text-yellow-400">{t("neu")}</span>
-              )}
+  const frame = done
+    ? "border-emerald-400/25 bg-emerald-400/[0.04]"
+    : almost
+      ? "border-yellow-400/35 bg-yellow-400/[0.04]"
+      : "border-white/[0.08] bg-[#0b0f14]";
 
-              <div className="relative h-24 w-full md:h-32">
-                <Image
-                  src={badgeSrc(item.key)}
-                  alt=""
-                  fill
-                  sizes="(min-width: 1024px) 20vw, (min-width: 768px) 30vw, 45vw"
-                  className="object-contain"
-                />
-              </div>
+  let status: ReactNode;
 
-              <h3 className="mt-1.5 text-sm font-black tracking-tight text-white md:text-base">
-                {t(`ach_${item.key}_title`)}
-              </h3>
+  if (done) {
+    status = (
+      <div className="flex items-center justify-between gap-3 text-[10px] font-black uppercase tracking-wider">
+        <span className="flex items-center gap-1.5 text-emerald-300">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          Geschafft
+        </span>
 
-              <p className="mt-0.5 text-[10px] font-semibold leading-snug text-white/50 md:text-[11px]">
-                {t(`ach_${item.key}_description`, THRESHOLDS)}
-              </p>
-
-              <span
-                className={`mt-2 rounded-full border px-2.5 py-0.5 text-[8px] font-black uppercase tracking-[0.12em] md:px-3 md:text-[9px] ${TIER_STYLE[tier]}`}
-              >
-                {tier}
-              </span>
-
-              {item.unlockedAt && (
-                <div className="mt-2 text-[8px] font-bold uppercase tracking-[0.1em] text-white/25 md:text-[9px]">
-                  {formatDate(item.unlockedAt, locale)}
-                </div>
-              )}
-            </div>
-          );
-        })}
+        {item.unlockedAt && <span className="text-white/30">{formatDate(item.unlockedAt)}</span>}
       </div>
+    );
+  } else if (!item.available) {
+    status = (
+      <div className="text-[10px] font-black uppercase tracking-wider text-white/35">
+        {item.unavailableHint ?? "Kommt später"}
+      </div>
+    );
+  } else if (item.progress) {
+    status = (
+      <div>
+        <ProgressBar percent={percent} almost={almost} />
+
+        <div className="mt-1.5 flex items-center justify-between gap-3 text-[10px] font-bold">
+          <span className="min-w-0 truncate text-white/45">{item.progress.label}</span>
+
+          <span
+            className={`shrink-0 font-black uppercase tracking-wider ${
+              almost ? "text-yellow-300" : "text-cyan-300"
+            }`}
+          >
+            {almost ? `Fast geschafft · ${percent} %` : `${percent} %`}
+          </span>
+        </div>
+      </div>
+    );
+  } else {
+    status = (
+      <div className="text-[10px] font-black uppercase tracking-wider text-white/35">
+        Noch offen
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`relative flex items-center gap-3.5 rounded-xl border p-3.5 md:gap-4 md:rounded-2xl md:p-4 ${frame}`}
+    >
+      <BadgeTile item={item} />
+
+      <div className="min-w-0 flex-1">
+        <h3 className="min-w-0 text-sm font-black leading-tight tracking-tight text-white md:text-base">
+          {item.title}
+          {item.isNew && (
+            <span className="ml-2 inline-block rounded-full border border-yellow-400/30 bg-yellow-400/10 px-1.5 py-0.5 align-middle text-[7px] font-black uppercase tracking-wider text-yellow-400">
+              Neu
+            </span>
+          )}
+        </h3>
+
+        <p className="mb-3 mt-1.5 text-[11px] font-semibold leading-snug text-white/55 md:text-xs">
+          {item.description}
+        </p>
+
+        {status}
+      </div>
+    </div>
+  );
+}
+
+/* Gesamt-Fortschritt im Overlay: wie viele Herausforderungen sind geschafft? */
+function Summary({ achievements }: { achievements: AchievementView[] }) {
+  const total = achievements.length;
+  const done = achievements.filter((item) => item.unlocked).length;
+
+  return (
+    <div className="mb-5 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <div className="text-xs font-black uppercase tracking-wider text-white/60">
+          Dein Fortschritt
+        </div>
+
+        <div className="text-sm font-black text-white">
+          {done} <span className="text-white/40">von {total} geschafft</span>
+        </div>
+      </div>
+
+      <div className="mt-3">
+        <ProgressBar percent={total > 0 ? Math.round((done / total) * 100) : 0} almost={false} />
+      </div>
+
+      <p className="mt-3 text-[11px] font-semibold text-white/40">{PARTNER_NOTE}</p>
+    </div>
+  );
+}
+
+export function AchievementsView({ achievements }: { achievements: AchievementView[] }) {
+  const open = sortOpen(achievements.filter((item) => !item.unlocked));
+  const done = sortDone(achievements.filter((item) => item.unlocked));
+
+  return (
+    <div>
+      <Summary achievements={achievements} />
+
+      {open.length > 0 && (
+        <section>
+          <div className="mb-3 text-[10px] font-black uppercase tracking-[0.14em] text-white/40">
+            Offen ({open.length})
+          </div>
+
+          <div className="grid gap-2.5 md:gap-3">
+            {open.map((item) => (
+              <Challenge key={item.key} item={item} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {done.length > 0 && (
+        <section className={open.length > 0 ? "mt-6" : ""}>
+          <div className="mb-3 text-[10px] font-black uppercase tracking-[0.14em] text-white/40">
+            Geschafft ({done.length})
+          </div>
+
+          <div className="grid gap-2.5 md:gap-3">
+            {done.map((item) => (
+              <Challenge key={item.key} item={item} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -167,138 +333,47 @@ export function AchievementsView({ achievements }: { achievements: AchievementVi
 /*
  * KARTE IM PROFIL
  *
- * Zeigt die drei zuletzt freigeschalteten Achievements als kleine Vorschau.
+ * Zeigt die PREVIEW_COUNT Herausforderungen, die am nächsten dran sind.
  * "Alle Achievements" öffnet die komplette Übersicht in einem Overlay.
  */
 
-const PREVIEW_COUNT = 3;
-
 export function AchievementsSection() {
-  const t = useTranslations("Stats.AchievementsSection");
-
-  const [achievements, setAchievements] = useState<AchievementView[] | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loggedIn, setLoggedIn] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { achievements, loading, loggedIn, error } = useAchievements();
   const [showAll, setShowAll] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
+  const doneCount = (achievements ?? []).filter((item) => item.unlocked).length;
 
-    async function load() {
-      try {
-        const profile = await getOwnProfile();
-
-        if (!profile) {
-          if (!cancelled) {
-            setLoggedIn(false);
-          }
-
-          return;
-        }
-
-        const result = await syncAchievements(profile.id);
-
-        if (!cancelled) {
-          setAchievements(result);
-        }
-      } catch (err) {
-        console.error("Fehler beim Laden der Achievements:", err);
-
-        if (!cancelled) {
-          setError(t("achievementsKonntenNichtGeladen"));
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const unlocked = (achievements ?? [])
-    .filter((item) => item.unlocked)
-    .sort((a, b) => {
-      const timeA = a.unlockedAt ? new Date(a.unlockedAt).getTime() : 0;
-      const timeB = b.unlockedAt ? new Date(b.unlockedAt).getTime() : 0;
-
-      return timeB - timeA;
-    });
+  /* Vorschau: erst die offenen (nächste zuerst), mit den zuletzt geschafften aufgefüllt. */
+  const preview = achievements
+    ? [
+        ...sortOpen(achievements.filter((item) => !item.unlocked)),
+        ...sortDone(achievements.filter((item) => item.unlocked)),
+      ].slice(0, PREVIEW_COUNT)
+    : [];
 
   let body: ReactNode;
 
   if (loading) {
     body = (
-      <div className="py-8 text-center text-sm font-bold text-white/40">{t("ladeAchievements")}</div>
+      <div className="py-8 text-center text-sm font-bold text-white/40">Lade Achievements …</div>
     );
   } else if (!loggedIn) {
     body = (
-      <div className="py-8 text-center text-sm font-bold text-white/50">{t("meldeDichAnUm")}</div>
+      <div className="py-8 text-center text-sm font-bold text-white/50">
+        Melde dich an, um deine Achievements zu sehen.
+      </div>
     );
   } else if (error || !achievements) {
     body = (
       <div className="py-8 text-center text-sm font-bold text-red-400/80">
-        {error ?? t("achievementsKonntenNichtGeladen")}
-      </div>
-    );
-  } else if (unlocked.length === 0) {
-    body = (
-      <div className="flex items-center gap-4 rounded-2xl border border-white/[0.05] bg-white/[0.02] p-4 sm:gap-5 sm:p-5">
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/[0.04] text-white/25 sm:h-16 sm:w-16">
-          <svg
-            viewBox="0 0 24 24"
-            className="h-7 w-7"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M8 21h8M12 17v4" />
-            <path d="M7 4h10v5a5 5 0 0 1-10 0V4z" />
-            <path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" />
-          </svg>
-        </div>
-
-        <div>
-          <div className="text-sm font-bold text-white/70">{t("nochKeineAchievementsFreigeschalte")}</div>
-          <div className="mt-1 text-xs font-semibold text-white/35">{t("spieleMatchesUmAchievements")}</div>
-        </div>
+        {error ?? "Achievements konnten nicht geladen werden."}
       </div>
     );
   } else {
     body = (
-      <div className="grid grid-cols-3 gap-2.5">
-        {unlocked.slice(0, PREVIEW_COUNT).map((item) => (
-          <div
-            key={item.key}
-            className="relative flex flex-col items-center rounded-xl border border-white/[0.06] bg-[#0b0f14] px-2 pb-2.5 pt-2 text-center"
-          >
-            {item.isNew && (
-              <span className="absolute right-1.5 top-1.5 z-10 rounded-full border border-yellow-400/30 bg-yellow-400/10 px-1.5 py-0.5 text-[7px] font-black uppercase tracking-wider text-yellow-400">{t("neu")}</span>
-            )}
-
-            <div className="relative h-16 w-full sm:h-20">
-              <Image
-                src={badgeSrc(item.key)}
-                alt=""
-                fill
-                sizes="(min-width: 768px) 12vw, 28vw"
-                className="object-contain"
-              />
-            </div>
-
-            <div className="mt-1 text-[10px] font-black leading-tight text-white sm:text-[11px]">
-              {t(`ach_${item.key}_title`)}
-            </div>
-          </div>
+      <div className="grid gap-2.5">
+        {preview.map((item) => (
+          <Challenge key={item.key} item={item} />
         ))}
       </div>
     );
@@ -309,13 +384,21 @@ export function AchievementsSection() {
       <section className="flex h-full flex-col rounded-3xl border border-white/[0.08] bg-white/[0.025] p-5 sm:p-7">
         <PanelTitle
           action={
-            unlocked.length > 0 ? (
-              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-white/30">{t("freigeschaltet2", { length: unlocked.length })}</span>
+            achievements ? (
+              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-white/30">
+                {doneCount} von {achievements.length} geschafft
+              </span>
             ) : null
           }
-        >{t("achievements")}</PanelTitle>
+        >
+          Achievements
+        </PanelTitle>
 
         <div className="mt-5">{body}</div>
+
+        {loggedIn && !loading && !error && achievements && (
+          <p className="mt-4 text-[11px] font-semibold text-white/35">{PARTNER_NOTE}</p>
+        )}
 
         {loggedIn && !loading && !error && achievements && (
           <div className="mt-auto flex justify-end pt-5">
@@ -323,13 +406,15 @@ export function AchievementsSection() {
               type="button"
               onClick={() => setShowAll(true)}
               className="rounded-full border border-cyan-400/30 bg-cyan-400/[0.06] px-5 py-2.5 text-[10px] font-black uppercase tracking-wider text-cyan-300 transition hover:bg-cyan-400/[0.14]"
-            >{t("alleAchievements")}</button>
+            >
+              Alle Achievements
+            </button>
           </div>
         )}
       </section>
 
       {showAll && achievements && (
-        <PanelModal title={t("achievements")} onClose={() => setShowAll(false)}>
+        <PanelModal title="Achievements" onClose={() => setShowAll(false)}>
           <AchievementsView achievements={achievements} />
         </PanelModal>
       )}
