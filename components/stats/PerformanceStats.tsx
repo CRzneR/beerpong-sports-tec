@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { PanelTitle } from "@/components/stats/PanelCard";
 import { getOwnProfile } from "@/app/[locale]/spieler/match/playerProfiles";
-import { getPlayerOverallStats, type StatsRange } from "@/app/[locale]/spieler/match/playerStats";
+import { getPlayerOverallStats, type GameMode, type StatsRange } from "@/app/[locale]/spieler/match/playerStats";
 import { useTranslations } from "next-intl";
 
 type Summary = {
@@ -110,6 +110,7 @@ function StatIcon({ name }: { name: IconName }) {
 export function PerformanceStats({
   isPro,
   range = "all",
+  mode = "all",
   showMain = true,
   showMore = true,
 }: {
@@ -117,6 +118,7 @@ export function PerformanceStats({
   isPro: boolean;
   /** Zeitraum-Filter (Standard: alle Matches). */
   range?: StatsRange;
+  mode?: GameMode;
   /** Die sechs Hauptwerte anzeigen (Dashboard anpassen). */
   showMain?: boolean;
   /** Die Karte "Weitere Statistiken" anzeigen (zusätzlich zu Pro nötig). */
@@ -144,7 +146,7 @@ export function PerformanceStats({
           return;
         }
 
-        const overall = await getPlayerOverallStats(profile.id, range);
+        const overall = await getPlayerOverallStats(profile.id, range, mode);
 
         if (!cancelled) {
           const matches = overall?.matches ?? 0;
@@ -181,7 +183,7 @@ export function PerformanceStats({
     return () => {
       cancelled = true;
     };
-  }, [range]);
+  }, [range, mode]);
 
   if (loading) {
     return (

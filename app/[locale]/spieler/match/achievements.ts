@@ -48,6 +48,9 @@ export const THRESHOLDS = {
 
   onFireStreak: 5,
 
+  /* Ten in a Row: so viele Treffer in Folge ohne Fehlwurf (innerhalb eines Spiels). */
+  tenInARowStreak: 10,
+
   unstoppableWins: 10,
 
   deadeyeThrows: 20,
@@ -66,6 +69,9 @@ export const THRESHOLDS = {
   /* The Comeback King: so viele Becher zurückliegen und das Spiel trotzdem gewinnen. */
   comebackDeficit: 5,
 
+  /* Das perfekte Spiel: Endstand 10:0, der Gegner trifft keinen einzigen Becher. */
+  perfectGameCups: 10,
+
   /* Undefeated Champion: Turnier gewonnen, ohne ein Spiel zu verlieren, ab dieser Größe. */
   undefeatedMinTeams: 8,
   undefeatedMinPlayers: 16,
@@ -75,6 +81,7 @@ export type AchievementKey =
   | "marathon"
   | "perfectionist"
   | "onFire"
+  | "tenInARow"
   | "unstoppable"
   | "deadeye"
   | "lastShot"
@@ -82,7 +89,8 @@ export type AchievementKey =
   | "undefeatedChampion"
   | "tournamentWinner"
   | "comebackKing"
-  | "anomaly";
+  | "anomaly"
+  | "perfectGame";
 
 export type AchievementDefinition = {
   key: AchievementKey;
@@ -94,6 +102,12 @@ export type AchievementDefinition = {
    */
   available: boolean;
   unavailableHint?: string;
+  /**
+   * Geheimes Achievement: Wird jederzeit normal freigeschaltet und gespeichert,
+   * zeigt sich in der Anzeige aber erst, wenn ALLE anderen Achievements
+   * geschafft sind. Bis dahin steht dort nur "Secret" (siehe syncAchievements).
+   */
+  secret?: boolean;
 };
 
 export const ACHIEVEMENTS: AchievementDefinition[] = [
@@ -119,6 +133,12 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     key: "unstoppable",
     title: "Unaufhaltsam",
     description: `Gewinne ${THRESHOLDS.unstoppableWins} gewertete Spiele in Folge. Jede Niederlage unterbricht die Serie. Siege in Spielen mit Gästen zählen nicht.`,
+    available: true,
+  },
+  {
+    key: "tenInARow",
+    title: "Ten in a Row",
+    description: `Erziele ${THRESHOLDS.tenInARowStreak} Treffer in Folge ohne einen Fehlwurf.`,
     available: true,
   },
   {
@@ -164,7 +184,19 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     description: `Erreiche 80 % Trefferquote über ${THRESHOLDS.anomalyThrows} Würfe in gewerteten Spielen.`,
     available: true,
   },
+  {
+    key: "perfectGame",
+    title: "Das perfekte Spiel",
+    description: `Gewinne ein gewertetes Spiel mit ${THRESHOLDS.perfectGameCups}:0, ohne dass der Gegner einen einzigen Becher trifft.`,
+    available: true,
+    secret: true,
+  },
 ];
+
+/* Texte, solange ein geheimes Achievement noch verborgen ist. */
+export const SECRET_TITLE = "Secret";
+export const SECRET_HINT =
+  "Ein geheimes Achievement. Schalte alle anderen Achievements frei, dann zeigt es sich.";
 
 /*
  * --------------------------------------------------------------------------
@@ -257,6 +289,8 @@ export function evaluateAchievements(
   const anomalyWindow = new ThrowWindow(THRESHOLDS.anomalyThrows, THRESHOLDS.anomalyMinHits);
 
   let bestOnFireStreak = 0;
+  /* Größter Becher-Vorsprung in einem gewonnenen, gewerteten Spiel (10 = perfektes Spiel). */
+  let bestMargin = 0;
   let bestPerfectionRate = -1; // beste Trefferquote in einem Match mit genug Würfen
 
   let winStreak = 0;
@@ -314,6 +348,10 @@ export function evaluateAchievements(
 
       if (currentStreak >= THRESHOLDS.onFireStreak) {
         unlock("onFire", match);
+      }
+
+      if (currentStreak >= THRESHOLDS.tenInARowStreak) {
+        unlock("tenInARow", match);
       }
 
       if (deadeyeWindow.push(isHit)) {
@@ -405,6 +443,37 @@ export function evaluateAchievements(
         if (worstDeficit >= THRESHOLDS.comebackDeficit) {
           unlock("comebackKing", match);
         }
+      }
+    }
+
+    /*
+     * DAS PERFEKTE SPIEL
+     *
+     * Endstand 10:0: Dein Team hat alle 10 gegnerischen Becher entfernt und
+     * der Gegner nicht einen einzigen eigenen Becher (auch keinen in einer
+     * Verlängerung oder beim Nachwerfen). Nur gewertete, gewonnene Spiele.
+     */
+
+    if (rated && won) {
+      const opponentCupsRemoved = new Set<number>();
+      const ownCupsRemoved = new Set<number>();
+
+      for (const action of actions) {
+        if (action.type !== "hit") {
+          continue;
+        }
+
+        if (action.team === me.team) {
+          action.cupIds.filter((id) => id >= 1 && id <= 10).forEach((id) => opponentCupsRemoved.add(id));
+        } else {
+          action.cupIds.forEach((id) => ownCupsRemoved.add(id));
+        }
+      }
+
+      bestMargin = Math.max(bestMargin, opponentCupsRemoved.size - ownCupsRemoved.size);
+
+      if (opponentCupsRemoved.size >= THRESHOLDS.perfectGameCups && ownCupsRemoved.size === 0) {
+        unlock("perfectGame", match);
       }
     }
 
@@ -501,6 +570,19 @@ export function evaluateAchievements(
       current: Math.min(winStreak, THRESHOLDS.chosenOneWins),
       target: THRESHOLDS.chosenOneWins,
       label: `Aktuelle Serie: ${winStreak} · Rekord: ${bestWinStreak}`,
+    },
+    tenInARow: {
+      current: Math.min(bestOnFireStreak, THRESHOLDS.tenInARowStreak),
+      target: THRESHOLDS.tenInARowStreak,
+      label: `Längste Serie: ${bestOnFireStreak} Treffer`,
+    },
+    perfectGame: {
+      current: Math.min(bestMargin, THRESHOLDS.perfectGameCups),
+      target: THRESHOLDS.perfectGameCups,
+      label:
+        bestMargin > 0
+          ? `Größter Vorsprung: ${bestMargin} Becher`
+          : "Noch kein gewonnenes Spiel mit Vorsprung",
     },
     deadeye: windowLabel(deadeyeWindow, THRESHOLDS.deadeyeThrows, THRESHOLDS.deadeyeMinHits),
     comebackKing: {
@@ -599,6 +681,13 @@ export type AchievementView = AchievementDefinition & {
   /** Noch nicht angesehen: wird als "Neu" markiert. */
   isNew: boolean;
   progress: AchievementProgress | null;
+  /**
+   * Geheimes Achievement, das noch verborgen ist (nicht alle anderen geschafft).
+   * Titel und Beschreibung sind dann durch "Secret" ersetzt, unlocked ist false.
+   * Ob es heimlich schon erreicht wurde, bleibt gespeichert und zeigt sich erst
+   * beim Aufdecken.
+   */
+  hidden: boolean;
 };
 
 type StoredAchievement = {
@@ -664,7 +753,7 @@ export async function syncAchievements(playerId: string): Promise<AchievementVie
 
   const evaluationByKey = new Map(evaluation.map((item) => [item.key, item]));
 
-  const views = ACHIEVEMENTS.map((definition) => {
+  const realViews: AchievementView[] = ACHIEVEMENTS.map((definition) => {
     const evaluated = evaluationByKey.get(definition.key);
     const storedRow = stored.get(definition.key);
 
@@ -677,17 +766,48 @@ export async function syncAchievements(playerId: string): Promise<AchievementVie
       /* Gerade erst gespeichert oder noch nie angesehen -> neu. */
       isNew: unlocked && (!storedRow || storedRow.seen_at === null),
       progress: evaluated?.progress ?? null,
+      hidden: false,
     };
   });
 
-  /* Neue direkt als gesehen markieren - die Anzeige oben behält "Neu" für diesen Besuch. */
+  /*
+   * GEHEIME ACHIEVEMENTS: erst sichtbar, wenn alle anderen geschafft sind.
+   * Freigeschaltet und gespeichert wird trotzdem jederzeit (siehe oben), hier
+   * wird nur die Anzeige verborgen. Titel, Beschreibung, Fortschritt und
+   * Zeitpunkt gehen dann gar nicht erst an die Oberfläche.
+   */
 
-  if (!loadError && views.some((view) => view.isNew)) {
+  const allOthersUnlocked = realViews.filter((view) => !view.secret).every((view) => view.unlocked);
+
+  const views: AchievementView[] = realViews.map((view) =>
+    view.secret && !allOthersUnlocked
+      ? {
+          ...view,
+          title: SECRET_TITLE,
+          description: SECRET_HINT,
+          unlocked: false,
+          unlockedAt: null,
+          isNew: false,
+          progress: null,
+          hidden: true,
+        }
+      : view,
+  );
+
+  /*
+   * Neue direkt als gesehen markieren - die Anzeige oben behält "Neu" für diesen Besuch.
+   * Verborgene bleiben ungesehen, damit sie beim Aufdecken noch als "Neu" erscheinen.
+   */
+
+  const toMarkSeen = views.filter((view) => view.isNew).map((view) => view.key);
+
+  if (!loadError && toMarkSeen.length > 0) {
     const { error: seenError } = await supabase
       .from("achievements")
       .update({ seen_at: new Date().toISOString() })
       .eq("player_id", playerId)
-      .is("seen_at", null);
+      .is("seen_at", null)
+      .in("key", toMarkSeen);
 
     if (seenError) {
       console.error("Achievements konnten nicht als gesehen markiert werden:", seenError);

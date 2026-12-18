@@ -22,6 +22,7 @@ import { ProfileProgressCompact } from "@/components/stats/ProfileProgressCompac
 import { SkillRating } from "@/components/stats/SkillRating";
 import { TournamentCard } from "@/components/stats/TournamentCard";
 import { StatsRangeFilter } from "@/components/stats/StatsRangeFilter";
+import { StatsModeFilter } from "@/components/stats/StatsModeFilter";
 import {
   DashboardCustomizeButton,
   DashboardCustomizeModal,
@@ -33,10 +34,17 @@ import { createClient } from "@/lib/supabase/client";
 import { getOwnProStatus } from "@/app/[locale]/spieler/match/playerProfiles";
 
 import type { SavedMatch } from "@/app/[locale]/spieler/match/matchStorage";
-import type { PlayerOverallStats, StatsRange } from "@/app/[locale]/spieler/match/playerStats";
+import type { GameMode, PlayerOverallStats, StatsRange } from "@/app/[locale]/spieler/match/playerStats";
 import { useLocale, useTranslations } from "next-intl";
 
 const DASHBOARD_CARD_COUNT = DASHBOARD_CARDS.length;
+
+/* Gewählter Spielmodus wird pro Gerät gemerkt. */
+const MODE_STORAGE_KEY = "bpst:stats-mode";
+
+function isGameMode(value: unknown): value is GameMode {
+  return value === "all" || value === "solo" || value === "team";
+}
 
 function SpielerPageInner() {
   const t = useTranslations("Stats.SpielerPage");
@@ -50,6 +58,35 @@ function SpielerPageInner() {
 
   /* Zeitraum für Performance, Verlauf, Detail und Becherpositionen. */
   const [range, setRange] = useState<StatsRange>("all");
+
+  /*
+   * Spielmodus (Alle / 1 gegen 1 / 2 gegen 2) für dieselben Karten. Startet
+   * immer mit "all" (gleicher Server- und Browser-Stand) und übernimmt den
+   * gemerkten Wert erst nach dem ersten Rendern.
+   */
+  const [mode, setModeState] = useState<GameMode>("all");
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(MODE_STORAGE_KEY);
+
+      if (isGameMode(stored)) {
+        setModeState(stored);
+      }
+    } catch {
+      /* Speicher gesperrt: der Modus gilt dann nur bis zum Neuladen. */
+    }
+  }, []);
+
+  const setMode = (next: GameMode) => {
+    setModeState(next);
+
+    try {
+      window.localStorage.setItem(MODE_STORAGE_KEY, next);
+    } catch {
+      /* Speicher gesperrt: nichts zu tun. */
+    }
+  };
 
   /* Dashboard anpassen: welche Karten sind sichtbar (pro Gerät gespeichert). */
   const layout = useDashboardLayout();
@@ -217,7 +254,15 @@ function SpielerPageInner() {
                 {userEmail && (
                   <section className="mt-8">
                     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                      <StatsRangeFilter value={range} onChange={setRange} />
+                      <div className="flex flex-col gap-5 md:flex-row md:flex-wrap md:items-end md:gap-8">
+                        <StatsRangeFilter
+                          value={range}
+                          onChange={setRange}
+                          otherFilterActive={mode !== "all"}
+                        />
+
+                        <StatsModeFilter value={mode} onChange={setMode} />
+                      </div>
 
                       <DashboardCustomizeButton
                         hiddenCount={layout.hidden.length}
@@ -239,6 +284,7 @@ function SpielerPageInner() {
                         <PerformanceStats
                           isPro={isPro}
                           range={range}
+                          mode={mode}
                           showMain={layout.isVisible("summary")}
                           showMore={layout.isVisible("more")}
                         />
@@ -275,8 +321,8 @@ function SpielerPageInner() {
                                 : ""
                             }`}
                           >
-                            {layout.isVisible("chart") && <PerformanceChart range={range} />}
-                            {layout.isVisible("cups") && <CupPositionStats range={range} />}
+                            {layout.isVisible("chart") && <PerformanceChart range={range} mode={mode} />}
+                            {layout.isVisible("cups") && <CupPositionStats range={range} mode={mode} />}
                           </div>
                         </ProLock>
                       </section>
@@ -290,7 +336,7 @@ function SpielerPageInner() {
                           onUpgrade={openProPreview}
                           upgrading={upgrading}
                         >
-                          <PerformanceDetail range={range} />
+                          <PerformanceDetail range={range} mode={mode} />
                         </ProLock>
                       </section>
                     )}
@@ -303,7 +349,7 @@ function SpielerPageInner() {
                           onUpgrade={openProPreview}
                           upgrading={upgrading}
                         >
-                          <ComebackStats range={range} />
+                          <ComebackStats range={range} mode={mode} />
                         </ProLock>
                       </section>
                     )}
@@ -316,7 +362,7 @@ function SpielerPageInner() {
                           onUpgrade={openProPreview}
                           upgrading={upgrading}
                         >
-                          <MatchupStats range={range} />
+                          <MatchupStats range={range} mode={mode} />
                         </ProLock>
                       </section>
                     )}

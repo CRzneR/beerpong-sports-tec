@@ -7,6 +7,7 @@ import { PanelTitle } from "@/components/stats/PanelCard";
 import {
   getPlayerCupPositionStats,
   type CupPositionStats as CupPositionData,
+  type GameMode,
   type StatsRange,
 } from "@/app/[locale]/spieler/match/playerStats";
 import { useTranslations } from "next-intl";
@@ -81,7 +82,7 @@ function heatStroke(intensity: number): string {
   return `rgba(248, 113, 113, ${(0.18 + intensity * 0.6).toFixed(3)})`;
 }
 
-export function CupPositionStats({ range = "all" }: { range?: StatsRange }) {
+export function CupPositionStats({ range = "all", mode = "all" }: { range?: StatsRange; mode?: GameMode }) {
   const t = useTranslations("Stats.CupPositionStats");
 
   const [data, setData] = useState<CupPositionData | null>(null);
@@ -105,7 +106,7 @@ export function CupPositionStats({ range = "all" }: { range?: StatsRange }) {
           return;
         }
 
-        const stats = await getPlayerCupPositionStats(profile.id, range);
+        const stats = await getPlayerCupPositionStats(profile.id, range, mode);
 
         if (!cancelled) {
           setData(stats);
@@ -128,7 +129,7 @@ export function CupPositionStats({ range = "all" }: { range?: StatsRange }) {
     return () => {
       cancelled = true;
     };
-  }, [range]);
+  }, [range, mode]);
 
   /* Start-Tab: die Formation mit den meisten Treffern. */
   const activeFormation: Formation = useMemo(() => {

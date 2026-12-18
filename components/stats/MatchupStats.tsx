@@ -7,6 +7,7 @@ import {
   getPlayerMatchupStats,
   type MatchupRecord,
   type PlayerMatchupStats,
+  type GameMode,
   type StatsRange,
 } from "@/app/[locale]/spieler/match/playerStats";
 import { PanelModal, PanelTitle } from "@/components/stats/PanelCard";
@@ -180,7 +181,7 @@ function RecordCard({
   );
 }
 
-export function MatchupStats({ range = "all" }: { range?: StatsRange }) {
+export function MatchupStats({ range = "all", mode = "all" }: { range?: StatsRange; mode?: GameMode }) {
 
   const t = useTranslations("Stats.MatchupStats");
 
@@ -204,7 +205,7 @@ export function MatchupStats({ range = "all" }: { range?: StatsRange }) {
           return;
         }
 
-        const result = await getPlayerMatchupStats(profile.id, range);
+        const result = await getPlayerMatchupStats(profile.id, range, mode);
 
         if (!cancelled) {
           setData(result);
@@ -228,7 +229,7 @@ export function MatchupStats({ range = "all" }: { range?: StatsRange }) {
     return () => {
       cancelled = true;
     };
-  }, [range]);
+  }, [range, mode]);
 
   const message = !loggedIn ? t("meldeDichAnUm") : error;
 

@@ -27,6 +27,10 @@ import type { AchievementView } from "@/app/[locale]/spieler/match/achievements"
  *  - "Alle Achievements": Overlay mit allen, getrennt in "Offen" und
  *    "Geschafft".
  *
+ * GEHEIME Achievements (z. B. "Das perfekte Spiel") erscheinen als "Secret"
+ * mit Fragezeichen, bis alle anderen geschafft sind (item.hidden). Sie stehen
+ * immer ganz unten bei "Offen" und zählen in den Summen noch nicht mit.
+ *
  * Fast geschafft (ab 75 %) wird gold hervorgehoben. Klassen stehen bewusst
  * als vollständige Strings da, damit Tailwind sie beim Build nicht
  * wegoptimiert. Die Balkenbreite kommt per style (nie per Klasse).
@@ -76,6 +80,11 @@ function sortOpen(items: AchievementView[]): AchievementView[] {
   return items
     .map((item, index) => ({ item, index }))
     .sort((a, b) => {
+      /* Verborgene (Secret) immer ganz unten. */
+      if (a.item.hidden !== b.item.hidden) {
+        return a.item.hidden ? 1 : -1;
+      }
+
       const availableA = a.item.available ? 1 : 0;
       const availableB = b.item.available ? 1 : 0;
 
@@ -140,6 +149,17 @@ function initials(title: string): string {
 function BadgeTile({ item }: { item: AchievementView }) {
   const [failed, setFailed] = useState(false);
 
+  if (item.hidden) {
+    return (
+      <div
+        aria-label="Geheim"
+        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-violet-400/25 bg-black text-2xl font-black text-violet-300/70 md:h-16 md:w-16"
+      >
+        ?
+      </div>
+    );
+  }
+
   if (!item.unlocked) {
     return (
       <div
@@ -188,7 +208,9 @@ function Challenge({ item }: { item: AchievementView }) {
   const done = item.unlocked;
   const almost = !done && item.available && percent >= ALMOST_THRESHOLD;
 
-  const frame = done
+  const frame = item.hidden
+    ? "border-violet-400/20 bg-violet-400/[0.03]"
+    : done
     ? "border-emerald-400/25 bg-emerald-400/[0.04]"
     : almost
       ? "border-yellow-400/35 bg-yellow-400/[0.04]"
@@ -196,7 +218,14 @@ function Challenge({ item }: { item: AchievementView }) {
 
   let status: ReactNode;
 
-  if (done) {
+  if (item.hidden) {
+    status = (
+      <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-violet-300/80">
+        <span className="h-1.5 w-1.5 rounded-full bg-violet-400/70" />
+        Secret
+      </div>
+    );
+  } else if (done) {
     status = (
       <div className="flex items-center justify-between gap-3 text-[10px] font-black uppercase tracking-wider">
         <span className="flex items-center gap-1.5 text-emerald-300">
@@ -267,8 +296,10 @@ function Challenge({ item }: { item: AchievementView }) {
 
 /* Gesamt-Fortschritt im Overlay: wie viele Herausforderungen sind geschafft? */
 function Summary({ achievements }: { achievements: AchievementView[] }) {
-  const total = achievements.length;
-  const done = achievements.filter((item) => item.unlocked).length;
+  /* Verborgene Secrets zählen noch nicht mit. */
+  const counted = achievements.filter((item) => !item.hidden);
+  const total = counted.length;
+  const done = counted.filter((item) => item.unlocked).length;
 
   return (
     <div className="mb-5 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4">
@@ -341,7 +372,9 @@ export function AchievementsSection() {
   const { achievements, loading, loggedIn, error } = useAchievements();
   const [showAll, setShowAll] = useState(false);
 
-  const doneCount = (achievements ?? []).filter((item) => item.unlocked).length;
+  /* Verborgene Secrets zählen noch nicht mit. */
+  const counted = (achievements ?? []).filter((item) => !item.hidden);
+  const doneCount = counted.filter((item) => item.unlocked).length;
 
   /* Vorschau: erst die offenen (nächste zuerst), mit den zuletzt geschafften aufgefüllt. */
   const preview = achievements
@@ -386,7 +419,7 @@ export function AchievementsSection() {
           action={
             achievements ? (
               <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-white/30">
-                {doneCount} von {achievements.length} geschafft
+                {doneCount} von {counted.length} geschafft
               </span>
             ) : null
           }

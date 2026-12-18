@@ -220,6 +220,41 @@ function applyRange<T extends { savedAt: string }>(entries: T[], range: StatsRan
   }
 }
 
+/*
+ * --------------------------------------------------------------------------
+ * | SPIELMODUS-FILTER
+ * --------------------------------------------------------------------------
+ *
+ * solo = 1 gegen 1, team = alles andere (2 gegen 2 und größere Teams).
+ *
+ * Greift wie der Zeitraum zentral in getPlayerMatchHistory, also bei allen
+ * Profil-Karten (Performance, Verlauf, Detail, Becherpositionen, Spielverlauf,
+ * Bilanz). Erst wird nach Modus gefiltert, dann der Zeitraum angewendet:
+ * "Letzte 10" sind also die letzten 10 Matches IM gewählten Modus.
+ * Rangliste, Ranglistenplatz, Skill-Rating und Achievements bleiben unberührt.
+ * --------------------------------------------------------------------------
+ */
+
+export type GameMode = "all" | "solo" | "team";
+
+export const GAME_MODES: { value: GameMode; label: string }[] = [
+  { value: "all", label: "Alle Spiele" },
+  { value: "solo", label: "1 gegen 1" },
+  { value: "team", label: "2 gegen 2" },
+];
+
+function matchesGameMode(players: { team: Team }[], ownTeam: Team, mode: GameMode): boolean {
+  if (mode === "all") {
+    return true;
+  }
+
+  const ownSize = players.filter((item) => item.team === ownTeam).length;
+  const oppSize = players.length - ownSize;
+  const isSolo = ownSize === 1 && oppSize === 1;
+
+  return mode === "solo" ? isSolo : !isSolo;
+}
+
 export type PlayerMatchHistoryEntry = {
   matchId: string;
   savedAt: string;
@@ -256,6 +291,7 @@ export type PlayerMatchHistoryEntry = {
 export async function getPlayerMatchHistory(
   playerId: string,
   range: StatsRange = "all",
+  mode: GameMode = "all",
 ): Promise<PlayerMatchHistoryEntry[]> {
   /* Nur die Matches dieses Spielers laden, nicht die ganze Datenbank. */
   const [matches, resetTimestamps, ratedIds] = await Promise.all([
@@ -283,6 +319,11 @@ export async function getPlayerMatchHistory(
       continue;
     }
 
+    /* Spielmodus VOR dem Zeitraum: "Letzte 10" zählt nur Matches dieses Modus. */
+    if (!matchesGameMode(savedMatch.state.players, stats.team, mode)) {
+      continue;
+    }
+
     result.push({
       matchId: savedMatch.id,
       savedAt: savedMatch.savedAt,
@@ -303,8 +344,9 @@ export async function getPlayerMatchHistory(
 export async function getPlayerOverallStats(
   playerId: string,
   range: StatsRange = "all",
+  mode: GameMode = "all",
 ): Promise<PlayerOverallStats | null> {
-  const history = await getPlayerMatchHistory(playerId, range);
+  const history = await getPlayerMatchHistory(playerId, range, mode);
 
   let result: PlayerOverallStats | null = null;
 
@@ -455,8 +497,9 @@ export type CupPositionStats = Record<RecordedFormation, CupPositionFormationSta
 export async function getPlayerCupPositionStats(
   playerId: string,
   range: StatsRange = "all",
+  mode: GameMode = "all",
 ): Promise<CupPositionStats> {
-  const history = await getPlayerMatchHistory(playerId, range);
+  const history = await getPlayerMatchHistory(playerId, range, mode);
 
   const result: CupPositionStats = {
     ten: { total: 0, counts: Array(FORMATION_CUP_COUNT.ten).fill(0), legacyHits: 0 },
@@ -667,8 +710,9 @@ export type PlayerMatchupStats = {
 export async function getPlayerMatchupStats(
   playerId: string,
   range: StatsRange = "all",
+  mode: GameMode = "all",
 ): Promise<PlayerMatchupStats> {
-  const history = await getPlayerMatchHistory(playerId, range);
+  const history = await getPlayerMatchHistory(playerId, range, mode);
 
   const opponents = new Map<string, MatchupRecord>();
   const partners = new Map<string, MatchupRecord>();
@@ -919,8 +963,9 @@ export type PlayerDetailStats = {
 export async function getPlayerDetailStats(
   playerId: string,
   range: StatsRange = "all",
+  mode: GameMode = "all",
 ): Promise<PlayerDetailStats | null> {
-  const history = await getPlayerMatchHistory(playerId, range);
+  const history = await getPlayerMatchHistory(playerId, range, mode);
 
   const chronological = [...history].reverse();
 
@@ -1040,32 +1085,6 @@ export async function getPlayerDetailStats(
 export type MatchScore = { own: number; opp: number };
 
 /*
- * SPIELMODUS-FILTER (Spielverlauf-Karte)
- *
- * solo = 1 gegen 1, team = alles andere (2 gegen 2 und größere Teams).
- */
-
-export type GameMode = "all" | "solo" | "team";
-
-export const GAME_MODES: { value: GameMode; label: string }[] = [
-  { value: "all", label: "Alle Spiele" },
-  { value: "solo", label: "1 gegen 1" },
-  { value: "team", label: "2 gegen 2" },
-];
-
-function matchesGameMode(players: { team: Team }[], ownTeam: Team, mode: GameMode): boolean {
-  if (mode === "all") {
-    return true;
-  }
-
-  const ownSize = players.filter((item) => item.team === ownTeam).length;
-  const oppSize = players.length - ownSize;
-  const isSolo = ownSize === 1 && oppSize === 1;
-
-  return mode === "solo" ? isSolo : !isSolo;
-}
-
-/*
  * BECHERVERLAUF EINES MATCHES
  *
  * Serie nach jedem Wurf: wie viele Becher das eigene Team bzw. der Gegner
@@ -1175,13 +1194,7 @@ export async function getPlayerComebackStats(
   range: StatsRange = "all",
   mode: GameMode = "all",
 ): Promise<ComebackStats | null> {
-  const fullHistory = await getPlayerMatchHistory(playerId, range);
-
-  const history = fullHistory.filter((entry) => {
-    const team = entry.players.find((item) => item.id === playerId)?.team;
-
-    return team ? matchesGameMode(entry.players, team, mode) : false;
-  });
+  const history = await getPlayerMatchHistory(playerId, range, mode);
 
   if (history.length === 0) {
     return null;

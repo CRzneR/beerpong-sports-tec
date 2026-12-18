@@ -6,6 +6,7 @@ import { getOwnProfile } from "@/app/[locale]/spieler/match/playerProfiles";
 import {
   getPlayerDetailStats,
   type PlayerDetailStats,
+  type GameMode,
   type StatsRange,
 } from "@/app/[locale]/spieler/match/playerStats";
 import { useFormatter, useTranslations } from "next-intl";
@@ -139,7 +140,7 @@ function Bar({ label, value, color }: { label: string; value: number; color: "cy
 /* Karte                                                                     */
 /* ------------------------------------------------------------------------ */
 
-export function PerformanceDetail({ range = "all" }: { range?: StatsRange }) {
+export function PerformanceDetail({ range = "all", mode = "all" }: { range?: StatsRange; mode?: GameMode }) {
   const t = useTranslations("Stats.PerformanceDetail");
   const format = useFormatter();
 
@@ -163,7 +164,7 @@ export function PerformanceDetail({ range = "all" }: { range?: StatsRange }) {
           return;
         }
 
-        const detail = await getPlayerDetailStats(profile.id, range);
+        const detail = await getPlayerDetailStats(profile.id, range, mode);
 
         if (!cancelled) {
           setStats(detail);
@@ -182,7 +183,7 @@ export function PerformanceDetail({ range = "all" }: { range?: StatsRange }) {
     return () => {
       cancelled = true;
     };
-  }, [range]);
+  }, [range, mode]);
 
   if (loading) {
     return (

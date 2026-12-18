@@ -7,7 +7,6 @@ import { getOwnProfile } from "@/app/[locale]/spieler/match/playerProfiles";
 import {
   CLOSE_MATCH_MARGIN,
   COMEBACK_DEFICIT,
-  GAME_MODES,
   getPlayerComebackStats,
   type ComebackStats as ComebackData,
   type GameMode,
@@ -314,48 +313,6 @@ function RingBlock({ percent, caption, rows }: { percent: number; caption: strin
     <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row sm:gap-5">
       <Ring percent={percent} caption={caption} />
       <RowList rows={rows} />
-    </div>
-  );
-}
-
-function Select({
-  value,
-  onChange,
-  options,
-  label,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
-  label: string;
-}) {
-  return (
-    <div className="relative shrink-0 self-start">
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-label={label}
-        className="cursor-pointer appearance-none rounded-xl border border-white/[0.1] bg-white/[0.03] py-2.5 pl-4 pr-9 text-xs font-bold text-white/75 transition hover:border-white/20 focus:border-cyan-400/40 focus:outline-none"
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value} className="bg-[#0c0f16] text-white">
-            {option.label}
-          </option>
-        ))}
-      </select>
-
-      <svg
-        viewBox="0 0 24 24"
-        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M6 9l6 6 6-6" />
-      </svg>
     </div>
   );
 }
@@ -733,7 +690,7 @@ function MatchFlowModal({ entry, onClose }: { entry: MatchFlowEntry; onClose: ()
 /* Karte                                                                     */
 /* ------------------------------------------------------------------------ */
 
-export function ComebackStats({ range = "all" }: { range?: StatsRange }) {
+export function ComebackStats({ range = "all", mode = "all" }: { range?: StatsRange; mode?: GameMode }) {
 
   const t = useTranslations("Stats.ComebackStats");
   const locale = useLocale();
@@ -742,7 +699,6 @@ export function ComebackStats({ range = "all" }: { range?: StatsRange }) {
   const [loading, setLoading] = useState(true);
   const [loggedIn, setLoggedIn] = useState(true);
   const [error, setError] = useState(false);
-  const [mode, setMode] = useState<GameMode>("all");
   const [openMatch, setOpenMatch] = useState<MatchFlowEntry | null>(null);
 
   useEffect(() => {
@@ -814,13 +770,6 @@ export function ComebackStats({ range = "all" }: { range?: StatsRange }) {
           <div className="mt-0.5 text-xs font-semibold text-white/40">{t("detaillierteAnalyseDeinesBisherige")}</div>
         </div>
       </div>
-
-      <Select
-        value={mode}
-        onChange={(value) => setMode(value as GameMode)}
-        options={GAME_MODES.map((option) => ({ ...option, label: t(`mode_${option.value}`) }))}
-        label={t("spielmodus")}
-      />
     </div>
   );
 

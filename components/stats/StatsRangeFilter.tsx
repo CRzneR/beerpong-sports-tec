@@ -12,15 +12,21 @@ import { useTranslations } from "next-intl";
  * Zeitraum liegt in SpielerPage und wird an Performance, Verlauf,
  * Detail und Becherpositionen weitergereicht. Bewusst nur ein
  * kontrolliertes Bauteil ohne eigenen Zustand.
+ *
+ * otherFilterActive: ist neben dem Zeitraum ein weiterer Filter (Spielmodus)
+ * aktiv, erscheint der Hinweis "Rangliste und Achievements zeigen immer
+ * alles" ebenfalls.
  * --------------------------------------------------------------------------
  */
 
 export function StatsRangeFilter({
   value,
   onChange,
+  otherFilterActive = false,
 }: {
   value: StatsRange;
   onChange: (range: StatsRange) => void;
+  otherFilterActive?: boolean;
 }) {
   const t = useTranslations("Stats.StatsRangeFilter");
 
@@ -29,7 +35,7 @@ export function StatsRangeFilter({
       <div className="flex items-center justify-between gap-3">
         <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-white/30">{t("zeitraum")}</div>
 
-        {value !== "all" && (
+        {(value !== "all" || otherFilterActive) && (
           <div className="text-right text-[10px] font-semibold text-white/30">{t("ranglisteUndAchievementsZeigen")}</div>
         )}
       </div>

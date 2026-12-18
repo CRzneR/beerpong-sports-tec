@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { getOwnProfile } from "@/app/[locale]/spieler/match/playerProfiles";
 import { PanelTitle } from "@/components/stats/PanelCard";
-import { getPlayerMatchHistory, type StatsRange } from "@/app/[locale]/spieler/match/playerStats";
+import { getPlayerMatchHistory, type GameMode, type StatsRange } from "@/app/[locale]/spieler/match/playerStats";
 import { useLocale, useTranslations } from "next-intl";
 
 type MatchPoint = {
@@ -28,7 +28,7 @@ const MAX_DATE_LABELS = 5;
 /* Beschriftung der Y-Achse, von oben nach unten (5 Gitterlinien). */
 const AXIS_LABELS = [100, 75, 50, 25, 0];
 
-export function PerformanceChart({ range = "all" }: { range?: StatsRange }) {
+export function PerformanceChart({ range = "all", mode = "all" }: { range?: StatsRange; mode?: GameMode }) {
   const t = useTranslations("Stats.PerformanceChart");
 
   const [points, setPoints] = useState<MatchPoint[] | null>(null);
@@ -57,7 +57,7 @@ export function PerformanceChart({ range = "all" }: { range?: StatsRange }) {
          * eigenen Stats-Reset (siehe playerStats.ts) - dieser Chart
          * muss das nicht mehr selbst wissen.
          */
-        const history = await getPlayerMatchHistory(profile.id, range);
+        const history = await getPlayerMatchHistory(profile.id, range, mode);
 
         /*
          * history liefert (wie getSavedMatches()) neueste zuerst -
@@ -100,7 +100,7 @@ export function PerformanceChart({ range = "all" }: { range?: StatsRange }) {
     return () => {
       cancelled = true;
     };
-  }, [range]);
+  }, [range, mode]);
 
   const trend =
     points && points.length >= 2 ? points[points.length - 1][metric] - points[0][metric] : 0;
