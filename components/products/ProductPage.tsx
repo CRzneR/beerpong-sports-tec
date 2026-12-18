@@ -13,7 +13,7 @@ import {
   type ProductFeature,
   type ProductSlug,
 } from "@/lib/products/productContent";
-import { SITE_URL, absoluteUrl } from "@/lib/seo";
+import { SITE_URL, absoluteUrl, organizationJsonLd } from "@/lib/seo";
 
 /*
 |--------------------------------------------------------------------------
@@ -102,13 +102,7 @@ function buildJsonLd(content: ProductContent, locale: Locale) {
   return {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "Organization",
-        "@id": `${SITE_URL}/#organization`,
-        name: "BeerPongSportsTec",
-        url: SITE_URL,
-        logo: `${SITE_URL}/images/icons/icon-512.png`,
-      },
+      organizationJsonLd(),
       {
         "@type": "WebPage",
         "@id": `${pageUrl}#webpage`,

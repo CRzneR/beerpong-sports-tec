@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { hasLocale } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { Navbar } from "@/components/landing/Navbar";
@@ -11,9 +11,16 @@ import { CommunityStats } from "@/components/landing/CommunityStats";
 import { NewsSection } from "@/components/landing/NewsSection";
 import { Footer } from "@/components/landing/Footer";
 import { routing, type Locale } from "@/i18n/routing";
-import { SITE_URL, absoluteUrl, pageAlternates, pageSocial } from "@/lib/seo";
-
-const SITE_NAME = "BeerPongSportsTec";
+import {
+  BRAND_ALTERNATE_NAMES,
+  HOME_META,
+  SITE_NAME,
+  SITE_URL,
+  absoluteUrl,
+  organizationJsonLd,
+  pageAlternates,
+  pageSocial,
+} from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
   const { locale } = await params;
@@ -22,13 +29,13 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
     return {};
   }
 
-  const t = await getTranslations({ locale, namespace: "Meta" });
+  const { title, description } = HOME_META[locale as Locale];
 
   return {
-    title: { absolute: t("homeTitle") },
-    description: t("homeDescription"),
+    title: { absolute: title },
+    description,
     alternates: pageAlternates(locale as Locale, "/"),
-    ...pageSocial(locale as Locale, "/", t("homeTitle"), t("homeDescription")),
+    ...pageSocial(locale as Locale, "/", title, description),
   };
 }
 
@@ -41,32 +48,19 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
 
   setRequestLocale(locale);
 
-  const t = await getTranslations({ locale, namespace: "Meta" });
+  const { description } = HOME_META[locale as Locale];
 
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "Organization",
-        "@id": `${SITE_URL}/#organization`,
-        name: SITE_NAME,
-        url: SITE_URL,
-        logo: `${SITE_URL}/images/icons/icon-512.png`,
-        address: {
-          "@type": "PostalAddress",
-          addressLocality: "München",
-          addressRegion: "Bayern",
-          addressCountry: "DE",
-        },
-        // TODO: Social-Profile eintragen, falls vorhanden
-        // sameAs: ["https://www.instagram.com/…"],
-      },
+      organizationJsonLd(true),
       {
         "@type": "WebSite",
         "@id": `${absoluteUrl(locale as Locale, "/")}#website`,
         url: absoluteUrl(locale as Locale, "/"),
         name: SITE_NAME,
-        description: t("homeDescription"),
+        alternateName: BRAND_ALTERNATE_NAMES,
+        description,
         inLanguage: locale === "de" ? "de-DE" : "en",
         publisher: { "@id": `${SITE_URL}/#organization` },
       },
