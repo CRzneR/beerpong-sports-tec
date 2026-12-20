@@ -20,6 +20,7 @@ import type { Tournament } from "./tournamentLogic";
 import { createClient } from "@/lib/supabase/client";
 import { UsernameGate } from "@/components/stats/UsernameGate";
 import { CardSwoosh, LeagueBanner, TrophyArt } from "@/components/league/LeagueArt";
+import { SportEmblem } from "@/components/league/SportEmblem";
 import { StatusBadge } from "@/components/league/LeagueBits";
 import { useTranslations } from "next-intl";
 
@@ -588,7 +589,7 @@ function TournamentCard({
 
       {list ? (
         <div className="relative flex items-center gap-4 px-4 py-3.5 md:gap-6 md:px-6">
-          <TrophyArt className="h-12 w-10 shrink-0 md:h-14 md:w-12" muted={tournament.status === "setup"} />
+          <SportEmblem sport={tournament.sport} className="h-12 w-12 shrink-0 md:h-14 md:w-14" muted={tournament.status === "setup"} />
 
           <div className="min-w-0 flex-1">
             <div className="truncate text-base font-black md:text-lg">{tournament.name}</div>
@@ -613,7 +614,7 @@ function TournamentCard({
         </div>
       ) : (
         <div className="relative flex items-center gap-4 p-5 sm:gap-8 md:px-10 md:py-8">
-          <TrophyArt className="h-24 w-[4.5rem] shrink-0 sm:h-36 sm:w-28 md:h-40 md:w-32" muted={tournament.status === "setup"} />
+          <SportEmblem sport={tournament.sport} className="h-24 w-[4.5rem] shrink-0 sm:h-36 sm:w-28 md:h-40 md:w-32" muted={tournament.status === "setup"} />
 
           <div className="min-w-0 flex-1">
             {badges}

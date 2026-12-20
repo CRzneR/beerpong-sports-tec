@@ -20,12 +20,14 @@ import {
   type KoMode,
   type KoSelect,
   type MyTournamentSummary,
+  type KoPlan,
   type Tournament,
   type TournamentMatch,
   type TournamentMember,
   type TournamentOutcome,
   type TournamentTeam,
 } from "./tournamentLogic";
+import { DEFAULT_SPORT, normalizeSport, type SportKey } from "./sports";
 
 /*
 |--------------------------------------------------------------------------
@@ -45,6 +47,10 @@ type TournamentRow = {
   ko_mode: KoMode | null;
   ko_per_group: number | null;
   ko_select: KoSelect | null;
+  sport: string | null;
+  ko_plan_select: KoSelect | null;
+  ko_plan_amount: number | null;
+  ko_plan_mode: KoMode | null;
 };
 
 type TeamRow = {
@@ -93,6 +99,11 @@ function mapTournament(row: TournamentRow): Tournament {
     koMode: row.ko_mode ?? null,
     koPerGroup: row.ko_per_group ?? null,
     koSelect: row.ko_select ?? null,
+    sport: normalizeSport(row.sport),
+    koPlan:
+      row.ko_plan_select && row.ko_plan_mode && row.ko_plan_amount
+        ? { select: row.ko_plan_select, amount: row.ko_plan_amount, mode: row.ko_plan_mode }
+        : null,
   };
 }
 
@@ -136,7 +147,7 @@ function mapMatch(row: MatchRow): TournamentMatch {
 }
 
 const TOURNAMENT_COLUMNS =
-  "id, user_id, name, team_count, group_count, status, created_at, join_code, ko_mode, ko_per_group, ko_select";
+  "id, user_id, name, team_count, group_count, status, created_at, join_code, ko_mode, ko_per_group, ko_select, sport, ko_plan_select, ko_plan_amount, ko_plan_mode";
 const TEAM_COLUMNS = "id, tournament_id, name, group_label, ko_seed";
 const KO_COLUMNS =
   "id, tournament_id, round, slot, team_a_id, team_b_id, team_a_score, team_b_score, status, finished_at";
@@ -159,6 +170,8 @@ export async function createTournament(
   teamNames: string[],
   groupCount: number,
   doubleRoundRobin = false,
+  sport: SportKey = DEFAULT_SPORT,
+  koPlan: KoPlan | null = null,
 ): Promise<Tournament> {
   const supabase = createClient();
 
@@ -180,6 +193,14 @@ export async function createTournament(
       team_count: teamNames.length,
       group_count: groupCount,
       status: "active",
+      sport,
+      ...(koPlan
+        ? {
+            ko_plan_select: koPlan.select,
+            ko_plan_amount: koPlan.amount,
+            ko_plan_mode: koPlan.mode,
+          }
+        : {}),
     })
     .select(TOURNAMENT_COLUMNS)
     .single();

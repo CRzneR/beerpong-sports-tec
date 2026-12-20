@@ -53,6 +53,7 @@ import {
   type TournamentTeam,
 } from "../tournamentLogic";
 import { KoBracket, type KoBracketMatch } from "../KoBracket";
+import { KoPreview } from "../KoPreview";
 import { getOwnProStatus, getOwnProfile } from "@/app/[locale]/spieler/match/playerProfiles";
 import { createClient } from "@/lib/supabase/client";
 import { useLocale, useTranslations } from "next-intl";
@@ -181,6 +182,14 @@ export default function TurnierDetailPage() {
           }
 
           setTournament(result.tournament);
+
+          /* K.-o.-Plan vom Erstellen übernehmen: Auswahl im Startformular und Vorschau folgen ihm. */
+          if (result.tournament.koPlan) {
+            setKoSelectChoice(result.tournament.koPlan.select);
+            setKoModeChoice(result.tournament.koPlan.mode);
+            setKoPerGroup(result.tournament.koPlan.amount);
+          }
+
           setTeams(result.teams);
           setMatches(result.matches);
           setKoMatches(result.koMatches);
@@ -252,6 +261,8 @@ export default function TurnierDetailPage() {
   /* K.-o.-Phase */
 
   const koStarted = tournament !== null && tournament.koMode !== null;
+  /* Mit K.-o.-Plan gibt es schon vor dem Start eine Vorschau mit dem aktuellen Stand. */
+  const showKoPreview = tournament !== null && tournament.koPlan !== null && !koStarted;
   const koTotal = koTotalRounds(koMatches);
   const championId = koChampionId(koMatches);
   const championTeam = championId ? teamById(championId) : undefined;
@@ -303,6 +314,10 @@ export default function TurnierDetailPage() {
     teamBScore: null,
     status: match.status,
   }));
+  /* Alle Teams in Setzreihenfolge für die Vorschau (die ersten koQualifiers.length sind qualifiziert). */
+  const koFullRanking = showKoPreview
+    ? computeKoQualifiersBy(selectChoice, teams, matches, Math.max(1, teams.length))
+    : [];
   const koPreviewSeedById = new Map(koQualifiers.map((entry) => [entry.team.id, entry.seed]));
 
   /* Gruppenplatz jedes Teams ("1. Gruppe A" im Turnierbaum). */
@@ -321,6 +336,77 @@ export default function TurnierDetailPage() {
 
     return team && rank ? t("koTag", { rank, group: team.groupLabel }) : null;
   };
+
+  /* Paarungen der Vorschau (Turnierbaum bzw. Runde 1): gemeinsam für das Startformular und die K.-o.-Vorschau. */
+  const koPairingsContent = (
+    <>
+                      {koTeamCountValid && koModeChoice === "bracket" && (
+                        <div className="mt-3 hidden md:block">
+                          <KoBracket
+                            matches={koDraftTreeMatches}
+                            teamById={teamById}
+                            tagOf={koTagOf}
+                            seedOf={(teamId) => koPreviewSeedById.get(teamId) ?? null}
+                            myTeamId={null}
+                            championId={null}
+                          />
+                        </div>
+                      )}
+
+                      {koTeamCountValid ? (
+                        <ul
+                          className={
+                            koModeChoice === "bracket"
+                              ? "mt-3 space-y-1.5 md:hidden"
+                              : "mt-3 space-y-1.5"
+                          }
+                        >
+                          {koPreview.map((match) => {
+                            const a = teamById(match.teamAId ?? "");
+                            const b = teamById(match.teamBId ?? "");
+
+                            return (
+                              <li
+                                key={match.slot}
+                                className="flex items-center gap-2 text-sm font-bold text-white/70"
+                              >
+                                <span className="min-w-0 truncate">
+                                  <span className="mr-1.5 text-[10px] font-black text-white/30">
+                                    #{koQualifiers.find((entry) => entry.team.id === a?.id)?.seed}
+                                  </span>
+                                  {a?.name}
+                                </span>
+
+                                {match.status === "bye" ? (
+                                  <span className="shrink-0 rounded-full border border-yellow-400/30 bg-yellow-400/[0.08] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-yellow-400">{t("freilos")}</span>
+                                ) : (
+                                  <>
+                                    <span className="shrink-0 text-white/25">{t("gegen")}</span>
+                                    <span className="min-w-0 truncate">
+                                      <span className="mr-1.5 text-[10px] font-black text-white/30">
+                                        #
+                                        {
+                                          koQualifiers.find((entry) => entry.team.id === b?.id)
+                                            ?.seed
+                                        }
+                                      </span>
+                                      {b?.name}
+                                    </span>
+                                  </>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : (
+                        <div className="mt-3 text-xs font-bold text-red-400/80">
+                          {koModeChoice === "reseed"
+                            ? t("ohneFreiloseGehtDas")
+                            : t("waehleEineGeradeTeamzahl", { MIN_KO_TEAMS, MAX_KO_TEAMS })}
+                        </div>
+                      )}
+    </>
+  );
 
   const koDialogMatch = koDialogMatchId
     ? koMatches.find((match) => match.id === koDialogMatchId)
@@ -623,8 +709,10 @@ export default function TurnierDetailPage() {
   const minTeams = teamsPerGroup.length ? Math.min(...teamsPerGroup) : 0;
   const maxTeams = teamsPerGroup.length ? Math.max(...teamsPerGroup) : 0;
   const teamsPerGroupText = minTeams === maxTeams ? String(minTeams) : `${minTeams}–${maxTeams}`;
-  const advanceOverall = tournament.koSelect === "overall";
-  const advanceText = tournament.koPerGroup !== null ? String(tournament.koPerGroup) : "–";
+  /* Vor dem Start der K.-o.-Phase gilt der Plan vom Erstellen. */
+  const advanceOverall = (tournament.koSelect ?? tournament.koPlan?.select) === "overall";
+  const advanceAmount = tournament.koPerGroup ?? tournament.koPlan?.amount ?? null;
+  const advanceText = advanceAmount !== null ? String(advanceAmount) : "–";
 
   const tabs: { id: TabId; icon: LucideIcon }[] = [
     { id: "gruppen", icon: Users },
@@ -1042,7 +1130,26 @@ export default function TurnierDetailPage() {
                   />
                 )}
               </>
-            ) : isOwner && isPro === null ? (
+            ) : (
+              <>
+                {showKoPreview && (
+                  <KoPreview
+                    locale={locale}
+                    ranking={koFullRanking}
+                    qualifierCount={koQualifiers.length}
+                    select={selectChoice}
+                    amount={effectivePerGroup}
+                    mode={koModeChoice}
+                    groupDone={matches.length - openGroupMatches}
+                    groupTotal={matches.length}
+                    isOwner={isOwner}
+                    tagOf={koTagOf}
+                    pairings={koPairingsContent}
+                    widePairings={koModeChoice === "bracket" && koTeamCountValid}
+                  />
+                )}
+
+                {isOwner && isPro === null ? (
               <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-8 text-center text-sm font-bold text-white/40">{t("laedt")}</div>
             ) : isOwner && !isPro ? (
               <div className="rounded-2xl border border-yellow-400/20 bg-yellow-400/[0.03] p-6 text-center md:p-8">
@@ -1209,78 +1316,16 @@ export default function TurnierDetailPage() {
                       )}
                     </div>
 
-                    <div className="mt-5 rounded-xl border border-white/[0.08] bg-white/[0.03] p-4">
+                    {!showKoPreview && (
+                      <div className="mt-5 rounded-xl border border-white/[0.08] bg-white/[0.03] p-4">
                       <div className="text-[10px] font-black uppercase tracking-wider text-white/40">
                         {t(koModeChoice === "bracket" ? "vorschauTurnierbaumTeams" : "vorschauRunde1Teams", {
                           count: koQualifiers.length,
                         })}</div>
 
-                      {koTeamCountValid && koModeChoice === "bracket" && (
-                        <div className="mt-3 hidden md:block">
-                          <KoBracket
-                            matches={koDraftTreeMatches}
-                            teamById={teamById}
-                            tagOf={koTagOf}
-                            seedOf={(teamId) => koPreviewSeedById.get(teamId) ?? null}
-                            myTeamId={null}
-                            championId={null}
-                          />
-                        </div>
-                      )}
-
-                      {koTeamCountValid ? (
-                        <ul
-                          className={
-                            koModeChoice === "bracket"
-                              ? "mt-3 space-y-1.5 md:hidden"
-                              : "mt-3 space-y-1.5"
-                          }
-                        >
-                          {koPreview.map((match) => {
-                            const a = teamById(match.teamAId ?? "");
-                            const b = teamById(match.teamBId ?? "");
-
-                            return (
-                              <li
-                                key={match.slot}
-                                className="flex items-center gap-2 text-sm font-bold text-white/70"
-                              >
-                                <span className="min-w-0 truncate">
-                                  <span className="mr-1.5 text-[10px] font-black text-white/30">
-                                    #{koQualifiers.find((entry) => entry.team.id === a?.id)?.seed}
-                                  </span>
-                                  {a?.name}
-                                </span>
-
-                                {match.status === "bye" ? (
-                                  <span className="shrink-0 rounded-full border border-yellow-400/30 bg-yellow-400/[0.08] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-yellow-400">{t("freilos")}</span>
-                                ) : (
-                                  <>
-                                    <span className="shrink-0 text-white/25">{t("gegen")}</span>
-                                    <span className="min-w-0 truncate">
-                                      <span className="mr-1.5 text-[10px] font-black text-white/30">
-                                        #
-                                        {
-                                          koQualifiers.find((entry) => entry.team.id === b?.id)
-                                            ?.seed
-                                        }
-                                      </span>
-                                      {b?.name}
-                                    </span>
-                                  </>
-                                )}
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      ) : (
-                        <div className="mt-3 text-xs font-bold text-red-400/80">
-                          {koModeChoice === "reseed"
-                            ? t("ohneFreiloseGehtDas")
-                            : t("waehleEineGeradeTeamzahl", { MIN_KO_TEAMS, MAX_KO_TEAMS })}
-                        </div>
-                      )}
-                    </div>
+                        {koPairingsContent}
+                      </div>
+                    )}
 
                     {koError && (
                       <div className="mt-4 text-xs font-bold text-red-400/80">{koError}</div>
@@ -1297,8 +1342,12 @@ export default function TurnierDetailPage() {
                   </>
                 )}
               </div>
+            ) : showKoPreview ? (
+              <p className="text-xs font-bold text-white/35">{t("dieKOPhase")}</p>
             ) : (
               <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-8 text-center text-sm font-bold text-white/40">{t("dieKOPhase")}</div>
+            )}
+              </>
             )}
           </div>
         )}

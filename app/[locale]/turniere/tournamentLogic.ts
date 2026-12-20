@@ -1,5 +1,6 @@
 import type { Locale } from "@/i18n/routing";
 import { localizePath } from "@/lib/localizePath";
+import type { SportKey } from "./sports";
 /*
 |--------------------------------------------------------------------------
 | PONG LEAGUE - FACHLOGIK
@@ -31,6 +32,16 @@ export type KoMode = "reseed" | "bracket";
  */
 export type KoSelect = "group" | "overall";
 
+/*
+ * Der Plan für die K.-o.-Phase: wer kommt weiter (select), wie viele (amount:
+ * bei "group" pro Gruppe, bei "overall" insgesamt) und in welchem Modus.
+ */
+export type KoPlan = {
+  select: KoSelect;
+  amount: number;
+  mode: KoMode;
+};
+
 export type Tournament = {
   id: string;
   userId: string;
@@ -49,6 +60,14 @@ export type Tournament = {
    */
   koPerGroup: number | null;
   koSelect: KoSelect | null;
+  /* Sportart des Turniers (bestimmt das Emblem auf der Karte). */
+  sport: SportKey;
+  /*
+   * Plan für die K.-o.-Phase, beim Erstellen festgelegt. null = kein Plan
+   * ("Nur Gruppenphase" gewählt oder ein Turnier aus der Zeit davor).
+   * Mit Plan zeigt der K.-o.-Reiter schon während der Gruppenphase eine Vorschau.
+   */
+  koPlan: KoPlan | null;
 };
 
 export type TournamentTeam = {
@@ -724,6 +743,69 @@ export function koTeamCountAllowed(mode: KoMode, teamCount: number): boolean {
   }
 
   return koBracketSize(teamCount) === teamCount;
+}
+
+/*
+ * Gruppengrößen, wie distributeTeamsToGroups sie beim Erstellen verteilt.
+ * Wird gebraucht, bevor es Teams gibt (K.-o.-Auswahl im Formular).
+ */
+export function groupSizesFor(teamCount: number, groupCount: number): number[] {
+  const labels = distributeTeamsToGroups(
+    Array.from({ length: Math.max(0, teamCount) }, (_, index) => String(index)),
+    groupCount,
+  ).map((team) => team.groupLabel);
+
+  const sizes = new Map<string, number>();
+
+  for (const label of labels) {
+    sizes.set(label, (sizes.get(label) ?? 0) + 1);
+  }
+
+  return Array.from(sizes.values());
+}
+
+/*
+ * Mögliche Werte für "wie viele kommen weiter": bei "group" pro Gruppe (höchstens so
+ * viele wie die kleinste Gruppe), bei "overall" insgesamt. Es zählen nur Werte, bei denen
+ * die Teamzahl zum Modus passt (2, 4, 8 ... bzw. gerade).
+ */
+export function koAmountChoicesFor(
+  select: KoSelect,
+  mode: KoMode,
+  groupSizes: number[],
+  teamCount: number,
+): number[] {
+  if (select === "group") {
+    const smallest = groupSizes.length === 0 ? 0 : Math.min(...groupSizes);
+
+    return Array.from({ length: smallest }, (_, index) => index + 1).filter((amount) =>
+      koTeamCountAllowed(mode, amount * groupSizes.length),
+    );
+  }
+
+  const most = Math.min(teamCount, MAX_KO_TEAMS);
+
+  return Array.from({ length: Math.max(0, most - 1) }, (_, index) => index + 2).filter((amount) =>
+    koTeamCountAllowed(mode, amount),
+  );
+}
+
+/* Vorschlag: etwa 4 Teams insgesamt (Halbfinale). */
+export function suggestedKoAmount(select: KoSelect, groupCount: number): number {
+  return select === "group" ? Math.max(1, Math.ceil(4 / Math.max(1, groupCount))) : 4;
+}
+
+/* Der gewünschte Wert, wenn er gültig ist, sonst der Vorschlag bzw. der nächste gültige Wert. */
+export function pickKoAmount(choices: number[], wanted: number, suggested: number): number {
+  if (wanted > 0 && choices.includes(wanted)) {
+    return wanted;
+  }
+
+  if (choices.includes(suggested)) {
+    return suggested;
+  }
+
+  return choices.find((amount) => amount >= suggested) ?? choices[choices.length - 1] ?? suggested;
 }
 
 export function koRoundCount(teamCount: number): number {
