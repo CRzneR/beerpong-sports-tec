@@ -18,10 +18,10 @@ interface MatchHistoryProps {
  * --------------------------------------------------------------------------
  *
  * Eine Zeile pro Match: Avatar, "vs. Gegner", Datum, Ergebnis (gespielte
- * Becher, aus Sicht des eigenen Teams) und Sieg/Niederlage. Die Liste
- * bleibt die öffentliche Liste (nur Matches mit ausschließlich
- * registrierten Spielern). War man selbst dabei, wird aus der eigenen
- * Sicht angezeigt - sonst neutral mit beiden Teams.
+ * Becher, aus Sicht des eigenen Teams) und Sieg/Niederlage. Gezeigt werden
+ * NUR eigene Matches (man selbst war beteiligt) und nur solche mit
+ * ausschließlich registrierten Spielern. Ohne Login bzw. ohne Profil
+ * ist die Liste leer.
  * --------------------------------------------------------------------------
  */
 
@@ -183,12 +183,22 @@ export default function MatchHistory({ onSelectMatch }: MatchHistoryProps) {
          * (nicht nur der Gast selbst, sonst würde die Anzeige -
          * Sieger, Becher-Stand - keinen Sinn mehr ergeben).
          */
-        const onlyRegistered = result.filter((match) =>
-          match.players.every((player) => registeredIds.has(player.id)),
+        const ownProfileId = ownProfile?.id ?? null;
+
+        /*
+         * Zusätzlich nur eigene Matches: Die Digest-Liste enthält auch Matches
+         * anderer Spieler (sie wird z. B. für die Rangliste gebraucht), hier
+         * soll aber nur erscheinen, woran man selbst beteiligt war.
+         */
+        const ownMatches = result.filter(
+          (match) =>
+            ownProfileId !== null &&
+            match.players.some((player) => player.id === ownProfileId) &&
+            match.players.every((player) => registeredIds.has(player.id)),
         );
 
-        setMatches(onlyRegistered);
-        setOwnId(ownProfile?.id ?? null);
+        setMatches(ownMatches);
+        setOwnId(ownProfileId);
       })
       .catch((err) => {
         console.error("Fehler beim Laden der Match-Historie:", err);
