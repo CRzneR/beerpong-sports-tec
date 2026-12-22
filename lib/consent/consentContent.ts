@@ -78,7 +78,7 @@ export const CONSENT_CONTENT: Record<ConsentLocale, ConsentContent> = {
     banner: {
       title: "Datenschutz & Cookies",
       textEssentialOnly:
-        "Wir nutzen nur technisch notwendige Cookies und lokalen Speicher, zum Beispiel für deinen Login und für Einstellungen auf diesem Gerät. Tracking, Analyse oder Werbung setzen wir nicht ein.",
+        "Wir nutzen nur technisch notwendige Cookies und lokalen Speicher, zum Beispiel für deinen Login und für Einstellungen auf diesem Gerät. Tracking-, Analyse- oder Werbe-Cookies setzen wir nicht ein. Technisch bedingt verarbeitet unser Hosting-Anbieter beim Aufruf der Seite Zugriffsdaten, mehr dazu unter Details.",
       textWithOptional:
         "Wir nutzen notwendige Cookies und lokalen Speicher, damit die Seite funktioniert. Weitere Dienste (z. B. Statistik oder externe Inhalte) setzen wir nur mit deiner Einwilligung ein. Du kannst deine Auswahl jederzeit im Footer ändern.",
       privacy: "Datenschutzerklärung",
@@ -117,6 +117,8 @@ export const CONSENT_CONTENT: Record<ConsentLocale, ConsentContent> = {
         "Zahlung (Stripe): Beim Kauf von Pro wirst du auf die Seiten von Stripe weitergeleitet. Dort gelten die Datenschutzhinweise von Stripe; Stripe kann dort eigene Cookies setzen.",
         "Kontaktformular (EmailJS): Erst wenn du das Formular absendest, werden deine Angaben zum Versand der Nachricht an EmailJS übermittelt. Dabei wird kein Cookie gesetzt.",
         "Schriftarten: Die Schriften werden von unserem eigenen Server ausgeliefert, es gibt keine Verbindung zu Google Fonts.",
+        "Hosting (Vercel): Beim Aufruf der Seite verarbeitet unser Hosting-Anbieter technisch notwendig Zugriffsdaten (z. B. IP-Adresse, Zeitpunkt, aufgerufene Seite) in Server-Protokollen, um die Seite auszuliefern und abzusichern. Dabei wird kein Cookie in deinem Browser gesetzt.",
+        "Google Search Console: Wir sehen dort, wie unsere Seite in der Google-Suche abschneidet. Dafür wird auf dieser Seite kein Skript geladen und kein Cookie gesetzt.",
       ],
     },
     categories: {
@@ -128,7 +130,7 @@ export const CONSENT_CONTENT: Record<ConsentLocale, ConsentContent> = {
       statistics: {
         title: "Statistik und Analyse",
         description:
-          "Würde uns zeigen, wie die Seite genutzt wird. Wir setzen derzeit keine Statistik- oder Analysedienste ein.",
+          "Würde uns zeigen, wie die Seite genutzt wird. Wir setzen derzeit keine Statistik- oder Analysedienste ein, die Cookies oder lokalen Speicher nutzen. Zugriffsdaten, die der Hosting-Anbieter technisch bedingt verarbeitet, findest du unten unter „Weitere Dienste ohne Cookies“.",
       },
       external: {
         title: "Externe Inhalte",
@@ -186,7 +188,7 @@ export const CONSENT_CONTENT: Record<ConsentLocale, ConsentContent> = {
     banner: {
       title: "Privacy & cookies",
       textEssentialOnly:
-        "We only use technically necessary cookies and local storage, for example for your login and for settings on this device. We do not use tracking, analytics or advertising.",
+        "We only use technically necessary cookies and local storage, for example for your login and for settings on this device. We do not use tracking, analytics or advertising cookies. For technical reasons, our hosting provider processes access data when the site is requested, see details for more.",
       textWithOptional:
         "We use necessary cookies and local storage to make the site work. We only use further services (for example statistics or external content) with your consent. You can change your choice at any time in the footer.",
       privacy: "Privacy policy",
@@ -225,6 +227,8 @@ export const CONSENT_CONTENT: Record<ConsentLocale, ConsentContent> = {
         "Payment (Stripe): When you buy Pro, you are redirected to Stripe’s pages. Stripe’s privacy notices apply there; Stripe may set its own cookies.",
         "Contact form (EmailJS): Only when you submit the form is your input sent to EmailJS to deliver the message. No cookie is set.",
         "Fonts: Fonts are served from our own server, there is no connection to Google Fonts.",
+        "Hosting (Vercel): When the site is requested, our hosting provider processes access data that is technically necessary (for example IP address, time, requested page) in server logs in order to deliver and secure the site. No cookie is set in your browser.",
+        "Google Search Console: We use it to see how our site performs in Google Search. No script is loaded and no cookie is set on this site for that.",
       ],
     },
     categories: {
@@ -236,7 +240,7 @@ export const CONSENT_CONTENT: Record<ConsentLocale, ConsentContent> = {
       statistics: {
         title: "Statistics and analytics",
         description:
-          "Would show us how the site is used. We currently do not use any statistics or analytics services.",
+          "Would show us how the site is used. We currently do not use any statistics or analytics services that use cookies or local storage. Access data that the hosting provider processes for technical reasons is listed below under “Other services that do not use cookies”.",
       },
       external: {
         title: "External content",

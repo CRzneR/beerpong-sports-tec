@@ -122,8 +122,26 @@ export default function DatenschutzPage() {
             {/* 5 HOSTING */}
             <section>
               <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                5. Hosting und Backend (Supabase)
+                5. Hosting und Backend (Vercel, Supabase)
               </h2>
+              <p className="mt-2">
+                Diese Website wird bei Vercel Inc. (USA) gehostet. Beim Aufruf der Seite verarbeitet
+                Vercel technisch notwendige Zugriffsdaten (z. B. IP-Adresse, Datum und Uhrzeit,
+                aufgerufene Seite, Browser- und Geräteinformationen) in Server-Protokollen, um die
+                Seite auszuliefern und ihre Sicherheit zu gewährleisten. Rechtsgrundlage ist Art. 6
+                Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren und stabilen Betrieb).
+                Mit Vercel besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO. Die
+                Übermittlung in die USA stützt sich auf den Angemessenheitsbeschluss zum EU-US Data
+                Privacy Framework bzw. auf EU-Standardvertragsklauseln (Art. 45, 46 DSGVO). Es werden
+                dabei keine Cookies in deinem Browser gesetzt.
+              </p>
+              <p className="mt-2">
+                Wir nutzen außerdem die Google Search Console, um zu sehen, wie unsere Seite in der
+                Google-Suche abschneidet (z. B. Suchanfragen, Impressionen und Klicks). Dafür wird auf
+                dieser Website kein Skript von Google geladen und kein Cookie gesetzt; die Daten
+                stammen aus der Google-Suche selbst. Wir erhalten dort keine Informationen über
+                einzelne Besucherinnen und Besucher dieser Website.
+              </p>
               <p className="mt-2">
                 Für Datenbank, Authentifizierung und Backend-Infrastruktur nutzen wir den Dienst
                 Supabase (Supabase, Inc.). Supabase verarbeitet die in dieser Erklärung genannten
@@ -154,7 +172,7 @@ export default function DatenschutzPage() {
               </p>
               <p className="mt-2">
                 Für die Login-Sitzung werden technisch notwendige Cookies bzw. lokaler Speicher
-                (localStorage) im Browser verwendet (§ 25 Abs. 2 Nr. 2 TTDSG). Diese sind für den
+                (localStorage) im Browser verwendet (§ 25 Abs. 2 Nr. 2 TDDDG). Diese sind für den
                 Betrieb der Anmeldung erforderlich und bedürfen keiner gesonderten Einwilligung.
                 Tracking-, Analyse- oder Werbe-Cookies werden nicht eingesetzt.
               </p>
@@ -197,7 +215,11 @@ export default function DatenschutzPage() {
               </p>
               <p className="mt-2">
                 Dein Konto kannst du jederzeit selbst löschen: im Spielerprofil unter "Konto" ganz
-                unten. Dabei werden dein Login und die Verknüpfung deines Profils mit deiner
+                unten oder ohne vorherigen Login über die Seite{" "}
+                <Link href="/konto-loeschen" className="text-cyan-400 hover:underline">
+                  Konto &amp; Daten löschen
+                </Link>
+                {" "}(Bestätigungslink per E-Mail). Dabei werden dein Login und die Verknüpfung deines Profils mit deiner
                 E-Mail-Adresse dauerhaft entfernt. Dein Profilname wird durch "Gelöschter Spieler"
                 ersetzt; Matches und Statistiken deiner Mitspieler bleiben dadurch vollständig
                 erhalten. Eigene Turniere bleiben ohne Veranstalter-Zuordnung bestehen. Kaufbelege
