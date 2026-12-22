@@ -46,6 +46,7 @@ const BILINGUAL: BilingualPath[] = [
   "/kontakt",
   "/pokale-ringe",
   "/news",
+  "/konto-loeschen", // Konto & Daten löschen (öffentlich, ohne Login)
 ];
 
 /*

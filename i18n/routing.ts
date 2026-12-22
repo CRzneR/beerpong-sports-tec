@@ -47,6 +47,13 @@ export const routing = defineRouting({
     "/impressum": { de: "/impressum", en: "/legal-notice" },
     "/datenschutz": { de: "/datenschutz", en: "/privacy" },
     "/agb": { de: "/agb", en: "/terms" },
+
+    /* Konto löschen (öffentlich, ohne Login; Pflicht-Link für Google Play) */
+    "/konto-loeschen": { de: "/konto-loeschen", en: "/delete-account" },
+    "/konto-loeschen/bestaetigen": {
+      de: "/konto-loeschen/bestaetigen",
+      en: "/delete-account/confirm",
+    },
     "/pokale-ringe": { de: "/pokale-ringe", en: "/trophies-and-rings" },
 
     /* Produktseiten (öffentlich, für Google): Funktionen, Bilder, Preis, FAQ */
