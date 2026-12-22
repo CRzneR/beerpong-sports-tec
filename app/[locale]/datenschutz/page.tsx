@@ -2,17 +2,19 @@ import { Navbar } from "@/components/landing/Navbar";
 import { Footer } from "@/components/landing/Footer";
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 /*
  * --------------------------------------------------------------------------
- * | DATENSCHUTZERKLÄRUNG
+ * | DATENSCHUTZERKLÄRUNG (Website + Android-App)
+ * | Stand: 22.12.2026
  * --------------------------------------------------------------------------
  */
 
 export const metadata: Metadata = {
   title: "Datenschutzerklärung",
   description:
-    "Datenschutzerklärung von Pong Stats: Welche Daten die Beer-Pong-App verarbeitet, wie lange sie gespeichert werden und welche Rechte du hast.",
+    "Datenschutzerklärung von BeerPongSportsTec (Pong Stats & Pong League): Welche Daten Website und App verarbeiten, wie lange sie gespeichert werden und welche Rechte Sie haben.",
   alternates: {
     canonical: "/datenschutz",
   },
@@ -21,6 +23,74 @@ export const metadata: Metadata = {
     follow: true,
   },
 };
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="text-xs font-black uppercase tracking-wider text-white">{title}</h2>
+      <div className="mt-2 space-y-2">{children}</div>
+    </section>
+  );
+}
+
+function Bullets({ children }: { children: ReactNode }) {
+  return <ul className="list-inside list-disc space-y-1">{children}</ul>;
+}
+
+function B({ children }: { children: ReactNode }) {
+  return <strong className="font-semibold text-white/80">{children}</strong>;
+}
+
+const PROVIDERS: { name: string; purpose: string; data: string; location: string }[] = [
+  {
+    name: "Supabase",
+    purpose: "Datenbank, Anmeldung, Serverfunktionen",
+    data: "Konto-, Profil-, Spiel- und Kaufdaten",
+    location: "Datenbank in der EU-Region eu-west; Anbieter Supabase Inc. (USA)",
+  },
+  {
+    name: "Vercel",
+    purpose: "Hosting der Website",
+    data: "IP-Adresse und Abrufdaten in Protokollen",
+    location: "Vercel Inc. (USA)",
+  },
+  {
+    name: "Resend",
+    purpose: "Versand der Login-E-Mails (Link bzw. Code)",
+    data: "E-Mail-Adresse, Inhalt der Login-Nachricht",
+    location: "Resend (USA)",
+  },
+  {
+    name: "RevenueCat",
+    purpose: "Verwaltung von Käufen in der App",
+    data: "Konto-ID, Produkt, Kaufzeitpunkt, Store, Transaktions-ID",
+    location: "RevenueCat Inc. (USA)",
+  },
+  {
+    name: "Google Play",
+    purpose: "Verteilung der App, Zahlungsabwicklung in der App",
+    data: "Daten nach den Bedingungen von Google",
+    location: "Google Ireland Limited (Irland)",
+  },
+  {
+    name: "Stripe",
+    purpose: "Zahlungsabwicklung auf der Website",
+    data: "Zahlungsdaten liegen bei Stripe, wir erhalten den Kaufstatus",
+    location: "Stripe Payments Europe, Ltd. (Irland)",
+  },
+  {
+    name: "EmailJS",
+    purpose: "Versand der Nachrichten aus dem Kontaktformular",
+    data: "Name, E-Mail-Adresse, Nachricht",
+    location: "EmailJS Pte. Ltd. (Singapur)",
+  },
+  {
+    name: "IONOS",
+    purpose: "Domain und DNS",
+    data: "technische Abrufdaten der Domain",
+    location: "IONOS SE (Deutschland)",
+  },
+];
 
 export default function DatenschutzPage() {
   return (
@@ -39,227 +109,352 @@ export default function DatenschutzPage() {
           </Link>
 
           <div className="text-[9px] font-black uppercase tracking-[0.2em] text-cyan-400">
-            Pong Stats
+            BeerPongSportsTec
           </div>
 
           <h1 className="mt-1 text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">
             Datenschutzerklärung
           </h1>
 
-          <p className="mt-3 text-xs text-white/30">Stand: [Datum einfügen]</p>
+          <p className="mt-3 text-xs text-white/30">Stand: 22.12.2026</p>
 
           <div className="mt-8 space-y-10 text-sm leading-relaxed text-white/60">
             {/* 1 VERANTWORTLICHER */}
-            <section>
-              <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                1. Verantwortlicher
-              </h2>
-              <p className="mt-2">
-                Verantwortlicher im Sinne der Datenschutz-Grundverordnung (DSGVO) ist:
+            <Section title="1. Verantwortlicher">
+              <p>
+                Verantwortlich für die Verarbeitung personenbezogener Daten auf der Website
+                beerpongsportstec.de und in der App BeerPongSportsTec (mit den Bereichen Pong Stats
+                und Pong League) ist:
+              </p>
+              <p>
+                Christoph Renz, BeerPong Sports Tec
                 <br />
-                Christoph Renz
-                <br />
-                Herzogstandstraße 7
-                <br />
-                81539 München
+                Herzogstandstraße 7, 81539 München
                 <br />
                 E-Mail: kontakt@beerpongsportstec.de
               </p>
-              <p className="mt-2">
+              <p>
                 Kontaktdaten wie im{" "}
                 <Link href="/impressum" className="text-cyan-400 hover:underline">
                   Impressum
                 </Link>
-                .
+                . Diese Erklärung gilt für die Website und für die Android-App. Sie beschreibt,
+                welche Daten wir verarbeiten, wozu, auf welcher Rechtsgrundlage und wie lange.
               </p>
-            </section>
+            </Section>
 
-            {/* 2 ÜBERSICHT */}
-            <section>
-              <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                2. Übersicht der Verarbeitungen
-              </h2>
-              <p className="mt-2">
-                Diese App ("Pong Stats") ermöglicht es, Beer-Pong-Matches digital zu erfassen,
-                Ergebnisse zu speichern und eigene bzw. gemeinsame Spielstatistiken einzusehen.
-                Dabei werden folgende Arten personenbezogener Daten verarbeitet:
-              </p>
-              <ul className="mt-2 list-inside list-disc space-y-1">
-                <li>Kontodaten (E-Mail-Adresse) bei Registrierung/Login</li>
-                <li>Spielerprofil (Name, daraus abgeleitete Initialen)</li>
+            {/* 2 DATEN */}
+            <Section title="2. Welche Daten wir verarbeiten">
+              <p>Wir verarbeiten nur Daten, die für den Betrieb von Website und App nötig sind:</p>
+              <Bullets>
                 <li>
-                  Spieldaten (Team-Zugehörigkeit, Würfe, Treffer, Trefferarten, Matchergebnisse)
+                  <B>Kontodaten:</B> E-Mail-Adresse und Benutzername.
                 </li>
-              </ul>
-            </section>
+                <li>
+                  <B>Profildaten:</B> Level, Achievements, Skill-Rating und Rangliste.
+                </li>
+                <li>
+                  <B>Spieldaten:</B> Matches mit einzelnen Würfen und Treffern, Teams, Turniere,
+                  Gruppen- und K.-o.-Ergebnisse sowie Namen von Gästen.
+                </li>
+                <li>
+                  <B>Kaufdaten:</B> Pro-Status und Angaben zum Kauf (Produkt, Zeitpunkt, Store,
+                  Transaktions-ID).
+                </li>
+                <li>
+                  <B>Technische Daten:</B> IP-Adresse, Zeitpunkt und Gerätetyp bei jedem Abruf,
+                  kurzzeitig in den Protokollen unserer Hosting-Dienstleister.
+                </li>
+                <li>
+                  <B>Kontaktdaten:</B> Name, E-Mail-Adresse und Nachricht, wenn Sie uns schreiben.
+                </li>
+              </Bullets>
+            </Section>
 
             {/* 3 RECHTSGRUNDLAGEN */}
-            <section>
-              <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                3. Maßgebliche Rechtsgrundlagen
-              </h2>
-              <p className="mt-2">
-                Die Verarbeitung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO (Erfüllung
-                eines Vertrags bzw. vorvertragliche Maßnahmen - hier: die Bereitstellung der
-                Funktionen dieser App) sowie, soweit du dich als Gast ohne Konto an einem Match
-                beteiligst, auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an
-                einer funktionierenden, gemeinsam nutzbaren Spielstatistik).
-              </p>
-            </section>
+            <Section title="3. Rechtsgrundlagen">
+              <p>Wir verarbeiten Daten auf diesen Grundlagen der DSGVO:</p>
+              <Bullets>
+                <li>
+                  <B>Art. 6 Abs. 1 lit. b DSGVO (Vertrag):</B> Konto, Login, Spielfunktionen,
+                  Turniere und Pro-Kauf.
+                </li>
+                <li>
+                  <B>Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse):</B> sicherer Betrieb,
+                  Schutz vor Missbrauch, Hosting, Verarbeitung von Gastnamen in Matches.
+                </li>
+                <li>
+                  <B>Art. 6 Abs. 1 lit. c DSGVO (rechtliche Pflicht):</B> Aufbewahrung von
+                  Kaufbelegen nach Steuer- und Handelsrecht.
+                </li>
+                <li>
+                  <B>Art. 6 Abs. 1 lit. a DSGVO (Einwilligung):</B> Kontaktformular und
+                  Kamerazugriff. Sie können die Einwilligung jederzeit mit Wirkung für die Zukunft
+                  widerrufen.
+                </li>
+                <li>
+                  <B>§ 25 Abs. 2 Nr. 2 TDDDG:</B> Speicherung und Zugriff auf Informationen auf
+                  Ihrem Gerät, soweit sie für die Anmeldung und den Dienst unbedingt erforderlich
+                  sind.
+                </li>
+              </Bullets>
+            </Section>
 
             {/* 4 SICHERHEIT */}
-            <section>
-              <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                4. Sicherheitsmaßnahmen
-              </h2>
-              <p className="mt-2">
-                Die Verbindung zu dieser App ist TLS-verschlüsselt. Der Zugriff auf die Datenbank
-                ist über Row-Level-Security-Regeln (RLS) auf Tabellenebene eingeschränkt: Löschende
-                und verändernde Zugriffe sind auf das technisch notwendige Minimum begrenzt.
+            <Section title="4. Sicherheit">
+              <p>
+                Die Übertragung zwischen Ihrem Gerät und unseren Servern ist per TLS verschlüsselt.
+                In der Datenbank sorgen Zugriffsregeln (Row-Level-Security) dafür, dass jeder Nutzer
+                nur die Daten sieht und ändert, die für ihn vorgesehen sind. Geheime Schlüssel
+                liegen ausschließlich auf den Servern und nie in der App. Passwörter speichern wir
+                nie im Klartext. Die Anmeldung läuft über einen Link oder Code per E-Mail, auf der
+                Website alternativ mit Passwort.
               </p>
-            </section>
+            </Section>
 
-            {/* 5 HOSTING */}
-            <section>
-              <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                5. Hosting und Backend (Vercel, Supabase)
-              </h2>
-              <p className="mt-2">
-                Diese Website wird bei Vercel Inc. (USA) gehostet. Beim Aufruf der Seite verarbeitet
-                Vercel technisch notwendige Zugriffsdaten (z. B. IP-Adresse, Datum und Uhrzeit,
-                aufgerufene Seite, Browser- und Geräteinformationen) in Server-Protokollen, um die
-                Seite auszuliefern und ihre Sicherheit zu gewährleisten. Rechtsgrundlage ist Art. 6
-                Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren und stabilen Betrieb).
-                Mit Vercel besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO. Die
-                Übermittlung in die USA stützt sich auf den Angemessenheitsbeschluss zum EU-US Data
-                Privacy Framework bzw. auf EU-Standardvertragsklauseln (Art. 45, 46 DSGVO). Es werden
-                dabei keine Cookies in deinem Browser gesetzt.
+            {/* 5 HOSTING / DIENSTLEISTER */}
+            <Section title="5. Hosting, Backend und Dienstleister">
+              <p>
+                Wir setzen die folgenden Dienstleister ein. Mit den Auftragsverarbeitern bestehen
+                Verträge nach Art. 28 DSGVO.
               </p>
-              <p className="mt-2">
-                Wir nutzen außerdem die Google Search Console, um zu sehen, wie unsere Seite in der
-                Google-Suche abschneidet (z. B. Suchanfragen, Impressionen und Klicks). Dafür wird auf
-                dieser Website kein Skript von Google geladen und kein Cookie gesetzt; die Daten
-                stammen aus der Google-Suche selbst. Wir erhalten dort keine Informationen über
-                einzelne Besucherinnen und Besucher dieser Website.
-              </p>
-              <p className="mt-2">
-                Für Datenbank, Authentifizierung und Backend-Infrastruktur nutzen wir den Dienst
-                Supabase (Supabase, Inc.). Supabase verarbeitet die in dieser Erklärung genannten
-                Daten in unserem Auftrag als Auftragsverarbeiter gemäß Art. 28 DSGVO. Die Daten
-                werden in der Supabase-Region [EU-Region / Nicht-EU-Region] gespeichert.
-              </p>
-              <p className="mt-2">
-                [Falls Nicht-EU-Region: Da diese Region außerhalb der EU/des EWR liegt, erfolgt die
-                Übermittlung auf Grundlage von EU-Standardvertragsklauseln nach Art. 46 DSGVO.
-                Weitere Informationen stellt Supabase auf Anfrage bereit.]
-              </p>
-            </section>
+              <div className="overflow-x-auto rounded-lg border border-white/10">
+                <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+                  <thead className="bg-white/5 text-white/80">
+                    <tr>
+                      <th className="px-3 py-2 font-semibold">Dienstleister</th>
+                      <th className="px-3 py-2 font-semibold">Zweck</th>
+                      <th className="px-3 py-2 font-semibold">Daten</th>
+                      <th className="px-3 py-2 font-semibold">Sitz / Region</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {PROVIDERS.map((p) => (
+                      <tr key={p.name} className="border-t border-white/10 align-top">
+                        <td className="px-3 py-2 font-semibold text-white/80">{p.name}</td>
+                        <td className="px-3 py-2">{p.purpose}</td>
+                        <td className="px-3 py-2">{p.data}</td>
+                        <td className="px-3 py-2">{p.location}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p>Die Google Search Console nutzen wir ohne Skript und ohne Cookie auf der Website.</p>
+            </Section>
 
             {/* 6 REGISTRIERUNG */}
-            <section>
-              <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                6. Registrierung, Login und Nutzerkonto
-              </h2>
-              <p className="mt-2">
-                Der Login erfolgt per E-Mail (Magic Link) über Supabase Auth - ein gesondertes
-                Passwort wird dabei nicht gespeichert. Beim Login wird deine E-Mail-Adresse
-                verarbeitet, um dir Zugriff auf dein Profil zu ermöglichen.
+            <Section title="6. Registrierung, Login und Nutzerkonto">
+              <p>
+                Für ein Konto brauchen wir Ihre E-Mail-Adresse und einen Benutzernamen. Auf der
+                Website können Sie sich alternativ mit Passwort anmelden.
               </p>
-              <p className="mt-2">
-                Du kannst die App auch als Gast ohne Konto nutzen. In diesem Fall wird lediglich der
-                von dir eingegebene Name gespeichert, ohne Verknüpfung zu einer E-Mail-Adresse oder
-                einem Nutzerkonto.
+              <Bullets>
+                <li>
+                  <B>Website:</B> Sie erhalten einen Anmeldelink per E-Mail (Magic Link) oder
+                  melden sich mit E-Mail-Adresse und Passwort an.
+                </li>
+                <li>
+                  <B>App:</B> Sie erhalten einen einmaligen Code per E-Mail und geben ihn in der App
+                  ein.
+                </li>
+              </Bullets>
+              <p>
+                Die Login-E-Mail versendet unser Dienstleister Resend. Link und Code sind nur kurz
+                gültig. Die Sitzung speichern wir auf Ihrem Gerät (siehe Abschnitt 10), damit Sie
+                angemeldet bleiben. Der Benutzername ist für Mitspieler und in Ranglisten sichtbar.
+                Wählen Sie deshalb keinen Namen, der Sie ungewollt identifiziert.
               </p>
-              <p className="mt-2">
-                Für die Login-Sitzung werden technisch notwendige Cookies bzw. lokaler Speicher
-                (localStorage) im Browser verwendet (§ 25 Abs. 2 Nr. 2 TDDDG). Diese sind für den
-                Betrieb der Anmeldung erforderlich und bedürfen keiner gesonderten Einwilligung.
-                Tracking-, Analyse- oder Werbe-Cookies werden nicht eingesetzt.
+              <p>
+                Für die Prüfung der App durch App-Stores und für Tester gibt es einzelne Konten mit
+                Passwort-Anmeldung. Sie sind nicht für die Öffentlichkeit bestimmt.
               </p>
-            </section>
+            </Section>
 
-            {/* 7 SPIELERPROFILE UND STATISTIKEN */}
-            <section>
-              <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                7. Spielerprofile und Match-Statistiken
-              </h2>
-              <p className="mt-2">
-                Beim Anlegen eines Spielerprofils werden dein Name und daraus automatisch
-                abgeleitete Initialen gespeichert. Während eines Matches werden deine Würfe,
-                Treffer, Trefferarten sowie das Matchergebnis gespeichert und deinem Profil
-                zugeordnet, um dir und den Mitspielern eine Spielstatistik anzeigen zu können.
+            {/* 7 PROFILE / MATCHES */}
+            <Section title="7. Spielerprofile, Matches und Turniere">
+              <p>
+                In Pong Stats speichern wir jeden Wurf eines Matches als eigenes Ereignis, damit
+                Statistiken, Level, Achievements und Skill-Rating berechnet werden können. In Pong
+                League speichern wir Turniere, Teams, Gruppen und Ergebnisse.
               </p>
-              <p className="mt-2">
-                Da Beer-Pong-Matches gemeinsam mit anderen Personen gespielt werden, sind einzelne
-                Matchdaten (z. B. wer gegen wen gespielt hat) zwangsläufig auch für die anderen an
-                diesem Match beteiligten Spieler und in der allgemeinen Match-Historie/Rangliste
-                sichtbar.
-              </p>
-            </section>
+              <Bullets>
+                <li>
+                  <B>Sichtbarkeit:</B> Mitspieler und Turnierteilnehmer sehen die gemeinsamen
+                  Matches und Ergebnisse. In der Weltrangliste erscheinen Benutzername und Rang.
+                </li>
+                <li>
+                  <B>Gäste:</B> Für Gäste speichern wir nur einen Namen. Gäste, die Sie anlegen,
+                  bleiben als „Meine Gäste“ für Sie wiederverwendbar. Matches, an denen kein
+                  registrierter Spieler beteiligt ist, werden nicht gespeichert.
+                </li>
+                <li>
+                  <B>Statistiken zurücksetzen:</B> Das ist keine Löschung der zugrunde liegenden
+                  Daten.
+                </li>
+              </Bullets>
+            </Section>
 
-            {/* 8 SPEICHERDAUER */}
-            <section>
-              <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                8. Speicherdauer
-              </h2>
-              <p className="mt-2">
-                Deine Daten werden gespeichert, solange dein Profil bzw. deine Match-Historie
-                besteht, und darüber hinaus, bis du eine Löschung gemäß Abschnitt 9 verlangst.
+            {/* 8 PRO-KAUF */}
+            <Section title="8. Pro-Kauf und Zahlung">
+              <p>
+                Pro ist ein einmaliger Kauf, sobald er angeboten wird. Er schaltet erweiterte
+                Auswertungen und die K.-o.-Phase frei.
               </p>
-              <p className="mt-2">
-                Die App bietet eine Funktion "Statistiken zurücksetzen" im Spielerprofil. Diese
-                blendet vergangene Matches lediglich aus deiner persönlichen Statistik-Ansicht aus -
-                die zugrunde liegenden Match-Datensätze bleiben bestehen, da sie auch Mitspieler
-                betreffen, deren Statistiken davon nicht berührt werden sollen. Diese Funktion
-                stellt daher KEINE Löschung im Sinne von Art. 17 DSGVO dar.
+              <Bullets>
+                <li>
+                  <B>In der App:</B> Sie zahlen über Google Play. Die Zahlung wickelt Google ab, wir
+                  erhalten keine Zahlungsdaten. RevenueCat verwaltet den Kauf und meldet uns den
+                  Status. Dorthin übermitteln wir Ihre Konto-ID, dazu kommen Produkt, Kaufzeitpunkt,
+                  Store und Transaktions-ID.
+                </li>
+                <li>
+                  <B>Auf der Website:</B> Sie zahlen über Stripe. Zahlungsdaten liegen bei Stripe.
+                  Wir erhalten den Kaufstatus und die Angaben für den Beleg.
+                </li>
+                <li>
+                  <B>Was wir speichern:</B> Ihren Pro-Status und einen Kaufdatensatz. Bei einer
+                  Erstattung entziehen wir Pro wieder.
+                </li>
+              </Bullets>
+              <p>
+                Rechtsgrundlage ist die Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO), für Belege
+                die gesetzliche Aufbewahrungspflicht (lit. c).
               </p>
-              <p className="mt-2">
-                Dein Konto kannst du jederzeit selbst löschen: im Spielerprofil unter "Konto" ganz
-                unten oder ohne vorherigen Login über die Seite{" "}
-                <Link href="/konto-loeschen" className="text-cyan-400 hover:underline">
-                  Konto &amp; Daten löschen
-                </Link>
-                {" "}(Bestätigungslink per E-Mail). Dabei werden dein Login und die Verknüpfung deines Profils mit deiner
-                E-Mail-Adresse dauerhaft entfernt. Dein Profilname wird durch "Gelöschter Spieler"
-                ersetzt; Matches und Statistiken deiner Mitspieler bleiben dadurch vollständig
-                erhalten. Eigene Turniere bleiben ohne Veranstalter-Zuordnung bestehen. Kaufbelege
-                werden ohne Kontobezug aufbewahrt, soweit eine gesetzliche Aufbewahrungspflicht
-                besteht. Für eine weitergehende Löschung wende dich bitte gemäß Abschnitt 9 an uns.
-              </p>
-            </section>
+            </Section>
 
-            {/* 9 RECHTE */}
-            <section>
-              <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                9. Deine Rechte
-              </h2>
-              <p className="mt-2">Du hast jederzeit das Recht auf:</p>
-              <ul className="mt-2 list-inside list-disc space-y-1">
-                <li>Auskunft über die zu dir gespeicherten Daten (Art. 15 DSGVO)</li>
-                <li>Berichtigung unrichtiger Daten (Art. 16 DSGVO)</li>
-                <li>Löschung deiner Daten (Art. 17 DSGVO)</li>
-                <li>Einschränkung der Verarbeitung (Art. 18 DSGVO)</li>
-                <li>Datenübertragbarkeit (Art. 20 DSGVO)</li>
-                <li>Widerspruch gegen die Verarbeitung (Art. 21 DSGVO)</li>
-              </ul>
-              <p className="mt-2">
-                Wende dich dazu formlos an die in Abschnitt 1 genannte Kontaktadresse. Außerdem
-                steht dir ein Beschwerderecht bei einer Datenschutzaufsichtsbehörde zu, z. B. bei
-                der für [Bundesland] zuständigen Aufsichtsbehörde.
+            {/* 9 KAMERA */}
+            <Section title="9. Kamera (QR-Code-Scan)">
+              <p>
+                Die App fragt nach Zugriff auf die Kamera, damit Sie QR-Codes scannen können, um
+                einem Match oder Turnier beizutreten. Die Kamera wird nur dann genutzt, wenn Sie den
+                Scanner öffnen. Es werden keine Fotos oder Videos gespeichert oder übertragen. Den
+                Zugriff können Sie jederzeit in den Systemeinstellungen Ihres Geräts widerrufen.
+                Ohne Kamera können Sie den Code oder Link auch von Hand eingeben.
               </p>
-            </section>
+            </Section>
 
-            {/* 10 ÄNDERUNGEN */}
-            <section>
-              <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                10. Änderungen dieser Erklärung
-              </h2>
-              <p className="mt-2">
-                Wir passen diese Datenschutzerklärung an, sobald sich die Datenverarbeitung in der
-                App ändert (z. B. durch neue Funktionen wie ein Profilbild-Upload). Es gilt die
-                jeweils aktuelle, auf dieser Seite veröffentlichte Fassung.
+            {/* 10 SPEICHERUNG AUF DEM GERÄT */}
+            <Section title="10. Speicherung auf Ihrem Gerät">
+              <Bullets>
+                <li>
+                  <B>Website:</B> Cookies und lokaler Speicher (localStorage) halten Ihre
+                  Login-Sitzung. Sie sind technisch notwendig (§ 25 Abs. 2 Nr. 2 TDDDG). Es gibt
+                  keine Tracking- oder Werbe-Cookies.
+                </li>
+                <li>
+                  <B>App:</B> Die App speichert lokal Ihre Anmeldung, Einstellungen,
+                  zwischengespeicherte Schalterwerte für einzelne Funktionen und Matches, die wegen
+                  fehlender Verbindung noch nicht gesendet wurden. Diese Matches gehen automatisch
+                  hinaus, sobald Sie wieder online sind.
+                </li>
+              </Bullets>
+              <p>Sie löschen die lokalen Daten durch Abmelden oder durch Deinstallieren der App.</p>
+            </Section>
+
+            {/* 11 KONTAKT */}
+            <Section title="11. Kontaktaufnahme">
+              <p>
+                Wenn Sie uns über das Kontaktformular schreiben, verarbeiten wir Name,
+                E-Mail-Adresse und Nachricht, um Ihre Anfrage zu beantworten. Das Formular versendet
+                über EmailJS. Mit dem Absenden willigen Sie in die Speicherung Ihrer Angaben zur
+                Bearbeitung der Anfrage ein (Art. 6 Abs. 1 lit. a DSGVO). Schreiben Sie uns direkt
+                per E-Mail, gilt Art. 6 Abs. 1 lit. b oder f DSGVO. Wir löschen die Anfrage, sobald
+                sie erledigt ist und keine Aufbewahrungspflicht besteht.
               </p>
-            </section>
+            </Section>
+
+            {/* 12 DRITTLÄNDER */}
+            <Section title="12. Übermittlung in Drittländer">
+              <p>
+                Unsere Datenbank liegt in der EU-Region eu-west. Einige Dienstleister (Supabase,
+                Vercel, Resend, RevenueCat) sind US-Unternehmen oder haben US-Mutterkonzerne, sodass
+                Daten dorthin gelangen oder von dort zugänglich sein können. EmailJS hat seinen Sitz
+                in Singapur; auch dorthin können Daten gelangen. Die Übermittlung stützt sich auf
+                den Angemessenheitsbeschluss zum EU-US Data Privacy Framework, soweit der Anbieter
+                zertifiziert ist, andernfalls auf Standardvertragsklauseln der EU-Kommission (Art.
+                46 DSGVO). Eine Kopie der Klauseln können Sie bei uns anfordern.
+              </p>
+            </Section>
+
+            {/* 13 SPEICHERDAUER / LÖSCHUNG */}
+            <Section title="13. Speicherdauer und Löschung">
+              <p>
+                Wir speichern Ihre Daten, solange Ihr Konto besteht. Login-Links, Codes und
+                Bestätigungslinks sind nur kurz gültig (der Bestätigungslink zur Kontolöschung 60
+                Minuten). Protokolle bei Hosting-Dienstleistern werden nach kurzer Zeit gelöscht.
+              </p>
+              <p>
+                <B>Konto löschen:</B>
+              </p>
+              <Bullets>
+                <li>
+                  In der App: Profil, ganz nach unten, „Konto löschen“, und zur Bestätigung den
+                  Benutzernamen eintippen.
+                </li>
+                <li>
+                  Auf der Website: unter{" "}
+                  <Link href="/konto-loeschen" className="text-cyan-400 hover:underline">
+                    beerpongsportstec.de/konto-loeschen
+                  </Link>{" "}
+                  die E-Mail-Adresse eingeben und den Bestätigungslink anklicken.
+                </li>
+                <li>Ohne Zugriff auf Ihre E-Mail: über kontakt@beerpongsportstec.de.</li>
+              </Bullets>
+              <p>
+                <B>Was gelöscht wird:</B> Login, Spielerprofil (der Name wird anonymisiert),
+                Achievements, Pro-Freischaltung und von Ihnen angelegte Gäste.
+              </p>
+              <p>
+                <B>Was bleibt:</B> Matches und Statistiken, an denen andere beteiligt waren,
+                erscheinen weiter als „Gelöschter Spieler“. Turniere werden von Ihnen als
+                Veranstalter abgekoppelt. Kaufbelege bewahren wir ohne Kontobezug so lange auf, wie
+                das Steuer- und Handelsrecht es verlangt (in der Regel 8 Jahre ab Ende des
+                Kalenderjahres, § 147 AO, § 257 HGB).
+              </p>
+            </Section>
+
+            {/* 14 KEINE WERBUNG */}
+            <Section title="14. Keine Werbung, kein Tracking">
+              <p>
+                Website und App enthalten keine Werbung, keine Werbe-ID und keine Analyse- oder
+                Tracking-Dienste. Wir erstellen keine Nutzerprofile zu Werbezwecken und treffen
+                keine automatisierten Entscheidungen mit rechtlicher Wirkung.
+              </p>
+            </Section>
+
+            {/* 15 RECHTE */}
+            <Section title="15. Ihre Rechte und Aufsichtsbehörde">
+              <p>
+                Sie haben das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art.
+                17), Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20).
+                Sie können der Verarbeitung auf Grundlage berechtigter Interessen widersprechen
+                (Art. 21) und erteilte Einwilligungen jederzeit widerrufen. Schreiben Sie dazu an
+                kontakt@beerpongsportstec.de.
+              </p>
+              <p>
+                Sie können sich bei einer Aufsichtsbehörde beschweren. Für uns ist das Bayerische
+                Landesamt für Datenschutzaufsicht (BayLDA), Promenade 18, 91522 Ansbach,{" "}
+                <a
+                  href="https://www.lda.bayern.de"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-cyan-400 hover:underline"
+                >
+                  www.lda.bayern.de
+                </a>{" "}
+                zuständig.
+              </p>
+            </Section>
+
+            {/* 16 ÄNDERUNGEN */}
+            <Section title="16. Änderungen dieser Erklärung">
+              <p>
+                Wir passen diese Erklärung an, wenn sich Funktionen oder Dienstleister ändern, etwa
+                beim Start weiterer Plattformen. Es gilt die jeweils hier veröffentlichte Fassung,
+                Stand 22.12.2026.
+              </p>
+            </Section>
           </div>
         </div>
       </main>
