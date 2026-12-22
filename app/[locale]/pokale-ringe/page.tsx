@@ -10,7 +10,7 @@ import { Navbar } from "@/components/landing/Navbar";
 import { PodiumTrophies } from "@/components/features/PodiumTrophies";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
-import { SITE_URL, absoluteUrl, pageAlternates } from "@/lib/seo";
+import { OG_LOCALE, SITE_NAME, SITE_URL, absoluteUrl, pageAlternates } from "@/lib/seo";
 
 /*
  * --------------------------------------------------------------------------
@@ -50,8 +50,18 @@ export async function generateMetadata({
     openGraph: {
       url: absoluteUrl(locale as Locale, "/pokale-ringe"),
       type: "article",
+      siteName: SITE_NAME,
+      locale: OG_LOCALE[locale as Locale],
       publishedTime: PUBLISHED,
+      title: t("trophiesTitle"),
+      description: t("trophiesDescription"),
       images: [{ url: `${SITE_URL}/images/features/pokale-ringe-hero.webp`, width: 1600, height: 901 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: t("trophiesTitle"),
+      description: t("trophiesDescription"),
+      images: [`${SITE_URL}/images/features/pokale-ringe-hero.webp`],
     },
   };
 }

@@ -12,7 +12,7 @@ import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import { Markdown } from "@/lib/markdown";
 import { formatNewsDate, getAllPosts, getPost, getPostLocales, getStaticNewsParams } from "@/lib/news";
-import { SITE_URL, absoluteUrl } from "@/lib/seo";
+import { OG_LOCALE, SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/seo";
 
 /*
  * --------------------------------------------------------------------------
@@ -62,7 +62,10 @@ export async function generateMetadata({
 
   languages["x-default"] = absoluteUrl(available.includes(routing.defaultLocale) ? routing.defaultLocale : available[0], postHref(slug));
 
-  const image = post.image ? `${SITE_URL}${post.image}` : undefined;
+  /* Ohne eigenes Beitragsbild: Standard-Vorschaubild der Seite, damit jeder Link ein Bild zeigt. */
+  const image = post.image
+    ? { url: `${SITE_URL}${post.image}` }
+    : { url: `${SITE_URL}/og-image.png`, width: 1200, height: 630 };
 
   return {
     title: post.title,
@@ -74,10 +77,18 @@ export async function generateMetadata({
     openGraph: {
       url: absoluteUrl(locale as Locale, postHref(slug)),
       type: "article",
+      siteName: SITE_NAME,
+      locale: OG_LOCALE[locale as Locale],
       publishedTime: post.date,
       title: post.title,
       description: post.excerpt || undefined,
-      images: image ? [{ url: image }] : undefined,
+      images: [image],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: post.excerpt || undefined,
+      images: [image.url],
     },
   };
 }
